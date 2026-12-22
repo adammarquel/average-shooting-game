@@ -6,6 +6,6 @@ window.HUDDY_CONFIG = {
   storageBucket: "call-of-huddy.firebasestorage.app",
   messagingSenderId: "887536583009",
   appId: "1:887536583009:web:21f1ef3484b6afd0124520",
-  measurementId: "G-2N3G3QFNBH"
+  measurementId: "G-2N3G3QFNBH",
   adminUid: "Hudsy"
 };
