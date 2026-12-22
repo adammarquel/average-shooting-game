@@ -6,35 +6,61 @@
     if (!cfg.apiKey || cfg.apiKey.startsWith('PASTE')) return null;
     const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     const [A, Auth, D] = await Promise.all(['app', 'auth', 'database'].map(n => import(base + 'firebase-' + n + '.js')));
-    const app = A.initializeApp(cfg);
-    const auth = Auth.getAuth(app);
-    const db = D.getDatabase(app);
-    // Wait for Firebase to restore a returning Google session before exposing identity.
+    const app = A.initializeApp(cfg), auth = Auth.getAuth(app), db = D.getDatabase(app);
     const currentUser = await new Promise(resolve => {
       if (auth.currentUser) return resolve(auth.currentUser);
-      const off = Auth.onAuthStateChanged(auth, u => { off(); resolve(u); });
+      let stop = () => {};
+      stop = Auth.onAuthStateChanged(auth, u => { stop(); resolve(u); });
     });
-    return { D, db, auth, Auth, currentUser };
+    let redirectUser = null;
+    try { const result = await Auth.getRedirectResult(auth); redirectUser = result?.user || null; }
+    catch (e) { console.warn('Google redirect sign-in:', e); }
+    return { D, db, auth, Auth, currentUser: redirectUser || currentUser, redirectUser };
   }
-  async function loginGoogle(username) {
-    const c = await (ready = ready || boot());
-    if (!c) throw new Error('Firebase is not configured. Check config.js.');
-    let user = c.auth.currentUser;
-    if (!user) {
-      const provider = new c.Auth.GoogleAuthProvider();
-      const result = await c.Auth.signInWithPopup(c.auth, provider);
-      user = result.user;
-    }
+  async function finishGoogle(c, user, username) {
     const clean = String(username || '').trim().replace(/\s+/g, ' ');
     if (!/^[A-Za-z0-9_ ]{3,14}$/.test(clean)) throw new Error('Username must be 3–14 characters: letters, numbers, spaces or _.');
     const key = clean.toLowerCase().replace(/[^a-z0-9_]/g, '_');
     const claim = c.D.ref(c.db, 'usernames/' + key);
     const tx = await c.D.runTransaction(claim, current => current == null ? user.uid : (current === user.uid ? user.uid : undefined));
     if (!tx.committed) throw new Error('That username is already taken. Choose another.');
-    await c.D.set(c.D.ref(c.db, 'profiles/' + user.uid), JSON.stringify({name: clean, google: true, adds: []}));
+    const profileRef = c.D.ref(c.db, 'profiles/' + user.uid);
+    const existing = await c.D.get(profileRef);
+    let profile = {};
+    try { profile = JSON.parse(existing.val() || '{}') || {}; } catch (_) {}
+    profile.name = clean; profile.google = true; profile.adds = Array.isArray(profile.adds) ? profile.adds : [];
+    await c.D.set(profileRef, JSON.stringify(profile));
     await c.D.set(c.D.ref(c.db, 'usernameLookup/' + key), {uid: user.uid, name: clean});
     c.currentUser = user;
+    try { sessionStorage.removeItem('huddy-google-username'); } catch (_) {}
     return { uid: user.uid, name: clean };
+  }
+  async function loginGoogle(username) {
+    const c = await (ready = ready || boot());
+    if (!c) throw new Error('Firebase is not configured. Check config.js.');
+    let user = c.auth.currentUser || c.redirectUser;
+    if (!user) {
+      const provider = new c.Auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try { user = (await c.Auth.signInWithPopup(c.auth, provider)).user; }
+      catch (e) {
+        if (['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code)) {
+          try { sessionStorage.setItem('huddy-google-username', String(username || '').trim()); } catch (_) {}
+          await c.Auth.signInWithRedirect(c.auth, provider);
+          return null;
+        }
+        throw e;
+      }
+    }
+    return finishGoogle(c, user, username);
+  }
+  async function completeRedirect() {
+    const c = await (ready = ready || boot());
+    if (!c) throw new Error('Firebase is not configured. Check config.js.');
+    if (!c.redirectUser) return null;
+    let username = '';
+    try { username = sessionStorage.getItem('huddy-google-username') || ''; } catch (_) {}
+    return finishGoogle(c, c.redirectUser, username);
   }
 
   const parse = s => { try { return JSON.parse(s) || {}; } catch (e) { return {}; } };
@@ -210,7 +236,7 @@
     async use(kind) {
       const c = await (ready = ready || boot().catch(e => { console.error(e); return null; }));
       if (!c) return null;
-      if (kind === 'user') return { id: async () => c.currentUser?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, current: () => c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
+      if (kind === 'user') return { id: async () => c.currentUser?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, completeRedirect, current: () => c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
       if (kind === 'db') return store(c);
       if (!c.currentUser) return null;
       const lobby = join({...c, uid:c.currentUser.uid}, '_lobby');
