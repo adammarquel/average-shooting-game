@@ -59,7 +59,7 @@
     },
     "admin": {
       ".read": "auth != null",
-      ".write": "auth != null && auth.uid === 'PASTE_ADMIN_UID'"
+      ".write": "auth != null && auth.uid === 'C0T3Y65vsGU1QkTGgAuIkMM531g1'"
     },
     "partyChat": {
       "$party": {
