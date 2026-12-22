@@ -153,7 +153,7 @@ box(x,z,w-.45,d-.45,3.52,M.floor,3.25);
 box(x,z-b+.18,w-.45,.36,6.25, m,3.52);box(x,z+b-.18,w-.45,.36,6.25,m,3.52);
 box(x-a+.18,z,.36,d-.45,6.25,m,3.52);
 box(x+a-.18,z-b*.48,.36,d*.28,6.25,m,3.52);box(x+a-.18,z+b*.48,.36,d*.28,6.25,m,3.52);
-ramp(x+a+1.05,z+b-1.5,0,1,d-2,1.65,2.73,3.52);
+ramp(x+a+1.05,z,-1,0,w+.45,1.65,2.73,3.52);
 for(const sideZ of [-1,1]){const glow=prop(new THREE.BoxGeometry(w*.35,.07,.08),0xd6b77a,x,4.7,z+sideZ*(b-.12));glow.material.emissive.set(0x34200a)}
 }
 }
