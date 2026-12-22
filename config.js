@@ -1,5 +1,4 @@
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
+window.HUDDY_CONFIG = {
   apiKey: "AIzaSyAdyFXlD_FjaGalYNBCjbTj-iC3q0cOkWs",
   authDomain: "call-of-huddy.firebaseapp.com",
   databaseURL: "https://call-of-huddy-default-rtdb.firebaseio.com",
