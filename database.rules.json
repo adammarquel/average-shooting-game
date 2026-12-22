@@ -1,6 +1,5 @@
 {
   "rules": {
-    ".read": false,
     "rooms": {
       "$room": {
         ".read": "auth != null",
