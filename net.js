@@ -18,17 +18,36 @@
     return { D, db, auth, Auth, currentUser: redirectUser || currentUser, redirectUser };
   }
   async function finishGoogle(c, user, username) {
-    const clean = String(username || '').trim().replace(/\s+/g, ' ');
-    if (!/^[A-Za-z0-9_ ]{3,14}$/.test(clean)) throw new Error('Username must be 3–14 characters: letters, numbers, spaces or _.');
-    const key = clean.toLowerCase().replace(/[^a-z0-9_]/g, '_');
-    const claim = c.D.ref(c.db, 'usernames/' + key);
-    const tx = await c.D.runTransaction(claim, current => current == null ? user.uid : (current === user.uid ? user.uid : undefined));
-    if (!tx.committed) throw new Error('That username is already taken. Choose another.');
     const profileRef = c.D.ref(c.db, 'profiles/' + user.uid);
     const existing = await c.D.get(profileRef);
     let profile = {};
     try { profile = JSON.parse(existing.val() || '{}') || {}; } catch (_) {}
-    profile.name = clean; profile.google = true; profile.adds = Array.isArray(profile.adds) ? profile.adds : [];
+    // Returning Google users should reconnect to their existing game profile.
+    if (profile.name) {
+      c.currentUser = user;
+      try { sessionStorage.removeItem('huddy-google-username'); } catch (_) {}
+      return { uid: user.uid, name: String(profile.name).trim() };
+    }
+
+    // Google sign-in does not ask for a separate username. Create a readable,
+    // stable default from the Google display name, with a UID suffix if needed.
+    const raw = String(username || user.displayName || '').trim().replace(/[^A-Za-z0-9_ ]/g, '').replace(/\\s+/g, ' ').trim();
+    const base = (raw || 'Player').replace(/\\s+/g, '_').slice(0, 10) || 'Player';
+    let clean = '';
+    let key = '';
+    for (let attempt = 0; attempt < 20; attempt++) {
+      const suffix = attempt === 0 ? '' : '_' + String(user.uid).slice(0, 3 + Math.min(4, attempt - 1));
+      clean = (base.slice(0, 14 - suffix.length) + suffix).slice(0, 14);
+      key = clean.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      const claim = c.D.ref(c.db, 'usernames/' + key);
+      const tx = await c.D.runTransaction(claim, current => current == null ? user.uid : (current === user.uid ? user.uid : undefined));
+      if (tx.committed) break;
+      clean = '';
+    }
+    if (!clean) throw new Error('Could not create a unique game username. Please try again.');
+    profile.name = clean;
+    profile.google = true;
+    profile.adds = Array.isArray(profile.adds) ? profile.adds : [];
     await c.D.set(profileRef, JSON.stringify(profile));
     await c.D.set(c.D.ref(c.db, 'usernameLookup/' + key), {uid: user.uid, name: clean});
     c.currentUser = user;
