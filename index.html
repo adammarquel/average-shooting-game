@@ -265,6 +265,7 @@ const boxes=[],solid=[ground],ramps=[],deco=new THREE.Group(),B=48;sc.add(deco);
 function box(x,z,w,d,h,m,y0=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h-y0,d),m);b.position.set(x,(h+y0)/2,z);b.castShadow=b.receiveShadow=true;sc.add(b);solid.push(b);boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,y0})}
 /* ramp: low end at x,z, rising along dx,dz */
 function ramp(x,z,dx,dz,len,w,h,baseY=0){const m=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(len,h),.16,w),M.crate);m.position.set(x+dx*len/2,baseY+h/2-.08,z+dz*len/2);m.rotation.order='YXZ';m.rotation.y=Math.atan2(-dz,dx);m.rotation.z=Math.atan2(h,len);m.castShadow=m.receiveShadow=true;sc.add(m);solid.push(m);ramps.push({x,z,dx,dz,len,w,h,baseY})}
+function stairRamp(x,z,dx,dz,len,w,h,baseY=0,count=10){ramp(x,z,dx,dz,len,w,h,baseY);solid[solid.length-1].visible=false;const alongX=Math.abs(dx)>.5,step=len/count;for(let i=0;i<count;i++){const top=baseY+(i+1)*h/count,cx=x+dx*(i+.5)*step,cz=z+dz*(i+.5)*step;const tread=prop(new THREE.BoxGeometry(alongX?step+.06:w,top-baseY,alongX?w:step+.06),0x77736b,cx,(baseY+top)/2,cz);tread.material.roughness=.95;prop(new THREE.BoxGeometry(alongX?step+.06:w,.055,alongX?w:step+.06),0xaaa397,cx,top-.025,cz)}}
 /* enterable building: two rooms, doors, windows, walkable roof with a ramp */
 function house(x,z,w,d,m,levels=1){
 const t=.3,H=3,a=w/2,b=d/2,side=(w-2.4)/2;
@@ -281,7 +282,7 @@ box(x,z,w-.45,d-.45,3.52,M.floor,3.25);
 box(x,z-b+.18,w-.45,.36,6.25, m,3.52);box(x,z+b-.18,w-.45,.36,6.25,m,3.52);
 box(x-a+.18,z,.36,d-.45,6.25,m,3.52);
 box(x+a-.18,z-b*.48,.36,d*.28,6.25,m,3.52);box(x+a-.18,z+b*.48,.36,d*.28,6.25,m,3.52);
-ramp(x+a+1.05,z,-1,0,w+.45,1.65,2.73,3.52);
+stairRamp(x+a+1.05,z,-1,0,w+.45,1.65,2.73,3.52,10);
 for(const sideZ of [-1,1]){const glow=prop(new THREE.BoxGeometry(w*.35,.07,.08),0xd6b77a,x,4.7,z+sideZ*(b-.12));glow.material.emissive.set(0x34200a)}
 }
 }
@@ -306,7 +307,7 @@ box(-34,-2,5,2,2.6,M.crate);box(34,0,4.8,2.4,2.8,M.crate);
 barrels([[-30,0],[30,0],[0,-24],[0,24],[40,26],[-40,-26]])}
 function urbanBuilding(x,z,w,d,style=0,levels=2){
  // Keep the existing walkable shell, then dress it with varied city architecture.
- const walls=[M.wall,M.tower,M.blue],trim=[0x343b43,0x9a8d79,0x394c59,0x75675c],glass=[0x263f50,0x6f929c,0x304b5b,0x8b9c9c];
+ const walls=[M.wall,M.blue,new THREE.MeshStandardMaterial({color:0x88847c,roughness:.94}),new THREE.MeshStandardMaterial({color:0x786b60,roughness:.94})],trim=[0x343b43,0x9a8d79,0x394c59,0x75675c],glass=[0x263f50,0x6f929c,0x304b5b,0x8b9c9c];
  const wall=walls[style%walls.length],edge=trim[style%trim.length],pane=glass[style%glass.length],h=levels>1?6.25:3.25;
  house(x,z,w,d,wall,levels);
  const sill=.09,winW=Math.max(1.05,Math.min(1.55,w*.14)),winH=levels>1?1.12:.95;
@@ -315,7 +316,7 @@ function urbanBuilding(x,z,w,d,style=0,levels=2){
   const y=floor?4.75:1.92,count=Math.max(2,Math.floor((w-2)/(winW+1.2)));
   for(const side of [-1,1]){
    for(let n=0;n<count;n++){
-    const px=x-w*.34+n*(w*.68/Math.max(1,count-1)),pz=z+side*(d/2+.055);
+    const px=x-w*.34+n*(w*.68/Math.max(1,count-1)),pz=z+side*(d/2+.19);
     prop(new THREE.BoxGeometry(winW+.18,winH+.18,.09),edge,px,y,pz);
     const glassMesh=prop(new THREE.BoxGeometry(winW,winH,.055),pane,px,y,pz+side*.055);
     glassMesh.material.metalness=.28;glassMesh.material.roughness=.24;
@@ -329,7 +330,7 @@ function urbanBuilding(x,z,w,d,style=0,levels=2){
   }
   const sideCount=Math.max(2,Math.floor((d-2)/(winW+1.2)));
   for(const side of [-1,1])for(let n=0;n<sideCount;n++){
-   const pz=z-d*.32+n*(d*.64/Math.max(1,sideCount-1)),px=x+side*(w/2+.055);
+   const pz=z-d*.32+n*(d*.64/Math.max(1,sideCount-1)),px=x+side*(w/2+.19);
    const frame=prop(new THREE.BoxGeometry(.09,winH+.18,winW+.18),edge,px,y,pz);
    const paneMesh=prop(new THREE.BoxGeometry(.055,winH,winW),pane,px+side*.055,y,pz);
    paneMesh.material.metalness=.25;paneMesh.material.roughness=.25;
@@ -338,8 +339,8 @@ function urbanBuilding(x,z,w,d,style=0,levels=2){
  }
  // Strong roofline, corner pilasters and a raised rooftop utility room.
  for(const side of [-1,1]){
-  prop(new THREE.BoxGeometry(w+.5,.28,.38),edge,x,h+.12,z+side*(d/2+.08));
-  prop(new THREE.BoxGeometry(.38,.28,d+.5),edge,x+side*(w/2+.08),h+.12,z);
+  prop(new THREE.BoxGeometry(w+.5,.28,.38),edge,x,h+.12,z+side*(d/2+.19));
+  prop(new THREE.BoxGeometry(.38,.28,d+.5),edge,x+side*(w/2+.19),h+.12,z);
   prop(new THREE.BoxGeometry(.24,h,.24),edge,x+side*(w/2-.18),h/2,z+side*(d/2-.18));
  }
  prop(new THREE.BoxGeometry(w*.38,.85,d*.3),trim[(style+1)%trim.length],x-w*.12,h+.55,z);
@@ -347,6 +348,15 @@ function urbanBuilding(x,z,w,d,style=0,levels=2){
  const awning=prop(new THREE.BoxGeometry(w*.72,.16,.85),style%2?0xb85b3c:0x3e7182,x,2.72,z+d/2+.58);
  awning.rotation.x=-.08;
  prop(new THREE.BoxGeometry(w*.72,.12,.16),0xe2d5b8,x,2.62,z+d/2+1.0);
+ // Ground-floor entrance and storefront details make each block feel occupied.
+ const front=z+d/2+.19,doorX=x+w*.27;
+ const door=prop(new THREE.BoxGeometry(1.05,2.15,.12),0x303b42,doorX,1.12,front);door.material.roughness=.55;
+ prop(new THREE.BoxGeometry(1.2,2.3,.08),edge,doorX,1.14,front-.035);
+ prop(new THREE.BoxGeometry(.12,.12,.06),0xd6b66e,doorX-.34,1.1,front-.11);
+ const shopGlass=prop(new THREE.BoxGeometry(w*.43,1.72,.07),0x456575,x-w*.22,1.18,front);
+ shopGlass.material=new THREE.MeshStandardMaterial({color:0x456575,metalness:.3,roughness:.2,transparent:true,opacity:.88});
+ prop(new THREE.BoxGeometry(w*.48,.16,.22),edge,x-w*.22,2.16,front+.04);
+ prop(new THREE.BoxGeometry(w*.58,.48,.18),style%2?0x9b4d39:0x34566a,x,2.48,front+.12);
  // Air-conditioning units and vents make the roof feel occupied.
  for(const side of [-1,1]){
   const unit=prop(new THREE.BoxGeometry(1.15,.65,.85),0x737b7d,x+side*w*.23,h+.55,z-d*.12);
