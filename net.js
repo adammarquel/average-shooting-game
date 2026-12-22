@@ -73,7 +73,12 @@
   async function loginGoogle(username) {
     const c = await (ready = ready || boot());
     if (!c) throw new Error('Firebase is not configured. Check config.js.');
-    let user = c.auth.currentUser || c.redirectUser;
+    // This function is called only after an explicit click on the Google button.
+    // Sign out any restored session first so Firebase actually opens account selection.
+    if (c.auth.currentUser) await c.Auth.signOut(c.auth);
+    c.currentUser = null;
+    c.redirectUser = null;
+    let user = null;
     if (!user) {
       const provider = new c.Auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
@@ -86,6 +91,14 @@
         }
         throw e;
       }
+    }
+    const savedSnap = await c.D.get(c.D.ref(c.db, 'profiles/' + user.uid));
+    let savedProfile = {};
+    try { savedProfile = JSON.parse(savedSnap.val() || '{}') || {}; } catch (_) {}
+    if (savedProfile.name) {
+      c.currentUser = user;
+      try { sessionStorage.removeItem('huddy-google-username'); } catch (_) {}
+      return {uid:user.uid,name:String(savedProfile.name).trim()};
     }
     return finishGoogle(c, user, username);
   }
