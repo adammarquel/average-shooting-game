@@ -277,16 +277,15 @@ box(x-a+1,z-b+1,1.2,1.2,.9,M.crate);box(x+a-.9,z+b-1.6,.9,2,.8,M.crate);
 for(const sideZ of [-1,1])for(const wx of [-.29,.29]){const px=x+wx*w,pz=z+sideZ*(b+.18),pane=prop(new THREE.BoxGeometry(Math.max(.75,w*.16),.72,.045),0x7896a0,px,1.95,pz);pane.material=new THREE.MeshStandardMaterial({color:0x7896a0,metalness:.18,roughness:.22,emissive:0x18232a});for(const [yy,ww] of [[1.57,Math.max(.88,w*.18)],[2.33,Math.max(.88,w*.18)]])prop(new THREE.BoxGeometry(ww,.07,.08),0x514d43,px,yy,pz);for(const xx of [-Math.max(.4,w*.08),Math.max(.4,w*.08)])prop(new THREE.BoxGeometry(.07,.82,.08),0x514d43,px+xx,1.95,pz);prop(new THREE.BoxGeometry(Math.max(.7,w*.15),.035,.09),0x514d43,px,1.95,pz)}
 if(levels===1)ramp(x+a+1.05,z+b,0,-1,d,1.7,3.25);
 if(levels>1){
-// Second story with a continuous roof deck and one full-height exterior ramp.
-box(x,z,w-.45,d-.45,3.52,M.floor,3.25);
-box(x,z-b+.18,w-.45,.36,6.25, m,3.52);box(x,z+b-.18,w-.45,.36,6.25,m,3.52);
-box(x-a+.18,z,.36,d-.45,6.25,m,3.52);
-box(x+a-.18,z-b*.48,.36,d*.28,6.25,m,3.52);box(x+a-.18,z+b*.48,.36,d*.28,6.25,m,3.52);
-// One continuous ramp rises from ground level through the side opening to the second-story roof.
-const run=Math.max(12,Math.min(16,w+2));
-ramp(x+a-.18+run,z,-1,0,run,2.2,6.45);
-box(x,z,w-.45,d-.45,6.45,M.floor,6.25);
-for(const sideZ of [-1,1]){const glow=prop(new THREE.BoxGeometry(w*.35,.07,.08),0xd6b77a,x,4.7,z+sideZ*(b-.12));glow.material.emissive.set(0x34200a)}
+ // Compact side-mounted access ramp: it runs alongside the building and meets the roof at the side opening.
+ box(x,z,w-.45,d-.45,3.52,M.floor,3.25);
+ box(x,z-b+.18,w-.45,.36,6.25,m,3.52);box(x,z+b-.18,w-.45,.36,6.25,m,3.52);
+ box(x-a+.18,z,.36,d-.45,6.25,m,3.52);
+ box(x+a-.18,z-b*.48,.36,d*.28,6.25,m,3.52);box(x+a-.18,z+b*.48,.36,d*.28,6.25,m,3.52);
+ const run=Math.min(9,Math.max(7.5,d*.72));
+ ramp(x+a+.95,z+run/2,0,-1,run,2.05,6.45);
+ box(x,z,w-.45,d-.45,6.45,M.floor,6.25);
+ for(const sideZ of [-1,1]){const glow=prop(new THREE.BoxGeometry(w*.35,.07,.08),0xd6b77a,x,4.7,z+sideZ*(b-.12));glow.material.emissive.set(0x34200a)}
 }
 }
 function prop(geo,color,x,y,z){const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.86}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;deco.add(m);return m}
