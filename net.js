@@ -31,8 +31,8 @@
 
     // Google sign-in does not ask for a separate username. Create a readable,
     // stable default from the Google display name, with a UID suffix if needed.
-    const raw = String(username || user.displayName || '').trim().replace(/[^A-Za-z0-9_ ]/g, '').replace(/\\s+/g, ' ').trim();
-    const base = (raw || 'Player').replace(/\\s+/g, '_').slice(0, 10) || 'Player';
+    const raw = String(username || user.displayName || '').trim().replace(/[^A-Za-z0-9_ ]/g, '').replace(/\s+/g, ' ').trim();
+    const base = (raw || 'Player').replace(/\s+/g, '_').slice(0, 10) || 'Player';
     let clean = '';
     let key = '';
     for (let attempt = 0; attempt < 20; attempt++) {
@@ -92,16 +92,14 @@
   async function loginGoogle(username) {
     const c = await (ready = ready || boot());
     if (!c) throw new Error('Firebase is not configured. Check config.js.');
-    // This function is called only after an explicit click on the Google button.
-    // Sign out any restored session first so Firebase actually opens account selection.
-    if (c.auth.currentUser) await c.Auth.signOut(c.auth);
-    c.currentUser = null;
+    // Keep Firebase's existing session intact while opening account selection.
+    // Signing out first can race the auth-state listener and leave the game stale.
     c.redirectUser = null;
     let user = null;
     if (!user) {
       const provider = new c.Auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      try { user = (await c.Auth.signInWithPopup(c.auth, provider)).user; }
+      try { user = (await c.Auth.signInWithPopup(c.auth, provider)).user; c.currentUser = user; }
       catch (e) {
         if (['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code)) {
           try { sessionStorage.setItem('huddy-google-username', String(username || '').trim()); } catch (_) {}
@@ -303,7 +301,7 @@
     async use(kind) {
       const c = await (ready = ready || boot().catch(e => { console.error(e); return null; }));
       if (!c) return null;
-      if (kind === 'user') return { id: async () => c.currentUser?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, registerEmail, loginEmail, registeremail: registerEmail, loginemail: loginEmail, completeRedirect, async profile() { if (!c.currentUser) return null; const snap = await c.D.get(c.D.ref(c.db, 'profiles/' + c.currentUser.uid)); let p = {}; try { p = JSON.parse(snap.val() || '{}') || {}; } catch (_) {} return { uid: c.currentUser.uid, name: String(p.name || '').trim(), profile: p }; }, current: () => c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
+      if (kind === 'user') return { id: async () => (c.auth.currentUser || c.currentUser)?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, registerEmail, loginEmail, registeremail: registerEmail, loginemail: loginEmail, completeRedirect, async profile() { if (!c.currentUser) return null; const snap = await c.D.get(c.D.ref(c.db, 'profiles/' + c.currentUser.uid)); let p = {}; try { p = JSON.parse(snap.val() || '{}') || {}; } catch (_) {} return { uid: c.currentUser.uid, name: String(p.name || '').trim(), profile: p }; }, current: () => c.auth.currentUser || c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
       if (kind === 'db') return store(c);
       if (!c.currentUser) return null;
       const lobby = join({...c, uid:c.currentUser.uid}, '_lobby');
