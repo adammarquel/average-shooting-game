@@ -249,6 +249,7 @@ const cam=new THREE.PerspectiveCamera(75,1,.05,200);cam.rotation.order='YXZ';sc.
 function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=size;size();
 sc.add(new THREE.HemisphereLight(0xdfe8ff,0x6b5436,.75));
 const sun=new THREE.DirectionalLight(0xffd9a0,.95);sun.position.set(25,40,15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45});sc.add(sun);
+const R=(min,max)=>min+Math.random()*(max-min);
 function tex(base,draw,rep){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);for(let i=0;i<1800;i++){g.fillStyle=Math.random()<.5?'#0002':'#fff1';g.fillRect(R(0,128),R(0,128),2,2)}draw&&draw(g);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep||1,rep||1);return t}
 const mat=m=>new THREE.MeshLambertMaterial({map:m});
 const M={ground:mat(tex('#9b8362',0,110)),wall:mat(tex('#a9987c',g=>{g.strokeStyle='#0004';for(let y=0;y<128;y+=32){g.strokeRect(0,y,128,32);g.strokeRect(y%64,y,64,32)}})),crate:mat(tex('#8a6a3c',g=>{g.strokeStyle='#4a3418';g.lineWidth=9;g.strokeRect(4,4,120,120);g.beginPath();g.moveTo(8,8);g.lineTo(120,120);g.stroke()})),red:mat(tex('#8c4532',ribs)),blue:mat(tex('#3f5f6c',ribs))};
