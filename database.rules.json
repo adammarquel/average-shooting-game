@@ -15,7 +15,7 @@
     },
     "admin": {
       ".read": "auth != null",
-      ".write": "auth.uid === 'PASTE_ADMIN_UID'"
+      ".write": "auth.uid === 'Hudsy'"
     }
   }
 }
