@@ -42,6 +42,14 @@ td,th{padding:3px 14px;text-align:left}
 #shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-width:820px}#shop b{grid-column:1/-1;font-size:24px}#shop button.on{border:2px solid var(--amber)}#shop small{display:block;font-weight:400}.characterGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}.characterCard{min-height:130px!important;clip-path:none!important;border:1px solid #56616b!important;border-left:4px solid var(--amber)!important;padding:12px!important;text-align:left}.characterCard.equipped{outline:2px solid var(--amber);background:linear-gradient(145deg,#59401e,#151b20)}.characterCard .portrait{display:block;font-size:38px;margin-bottom:6px}.characterCard small{display:block;font-size:15px}#xp{color:var(--amber);font-size:24px}
 #dot{display:none;left:50%;top:50%;width:30vmin;height:30vmin;transform:translate(-50%,-50%);border:1.6vmin solid #111;border-radius:50%;box-shadow:0 0 0 2px #666,inset 0 0 0 2px #555,inset 0 0 30px #000a;background:#7fd0ff12}#partyTools{display:none;position:fixed;right:14px;bottom:14px;z-index:20;width:min(360px,calc(100vw - 28px));max-width:620px;background:#080d12f2;border:1px solid #52616a;padding:10px;gap:8px;box-shadow:0 12px 40px #0009}#partyTools.show{display:flex;flex-direction:column}#partyChatLog{height:135px;overflow:auto;background:#0008;padding:8px;font:16px Arial,sans-serif;user-select:text}#partyChatLog div{padding:3px 0;overflow-wrap:anywhere}#partyChatForm{display:flex;gap:6px}#partyChatForm input{flex:1;min-width:0;max-width:none}#partyAudio audio{display:none}\n#dot:after{content:"";position:absolute;left:calc(50% - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#ff2a1a;box-shadow:0 0 8px 2px #ff2a1a}
 #onboard{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 35%,#18334b,#05080d 70%);display:flex;align-items:center;justify-content:center;padding:20px}#onboard .panel{width:min(420px,94vw);background:#101923f2;border:1px solid #54718a;border-radius:18px;padding:26px;box-shadow:0 25px 90px #000b;display:flex;flex-direction:column;gap:12px}#onboard h2{margin:0;font-size:28px}#onboard input{width:100%;box-sizing:border-box;padding:13px;font-size:17px}#onboard button{padding:12px;font-weight:bold}#onboard small{color:#a9bdca}#friendSearch{width:min(100%,420px);padding:10px;margin:8px 0}#friendRequests{padding:10px;border:1px solid #597080;margin:8px 0;background:#111b}#friendRequests:empty{display:none}
+
+/* Touch and controller controls */
+#touchControls{display:none;position:fixed;inset:0;z-index:8;pointer-events:none;touch-action:none;font:600 12px Arial,sans-serif}
+#stickBase{position:absolute;left:22px;bottom:26px;width:142px;height:142px;border:2px solid #ffffff66;border-radius:50%;background:#10182077;pointer-events:auto;touch-action:none}
+#stickKnob{position:absolute;left:43px;top:43px;width:52px;height:52px;border-radius:50%;background:#ffb13dcc;border:2px solid #fff9;box-shadow:0 3px 12px #0008}
+.touchBtn{position:absolute;pointer-events:auto;touch-action:none;border:2px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;min-width:56px;min-height:56px;padding:5px;font:700 11px Arial,sans-serif;text-align:center;box-shadow:0 3px 12px #0008}
+#fireTouch{right:22px;bottom:34px;width:78px;height:78px;background:#b73527dd}#meleeTouch{right:112px;bottom:38px;width:62px;height:62px;background:#a56a25dd}#jumpTouch{right:32px;bottom:130px}#reloadTouch{right:105px;bottom:126px}#nadeTouch{right:177px;bottom:105px}#adsTouch{right:177px;bottom:28px}#runTouch{left:176px;bottom:35px}#swapTouch{right:25px;top:95px}
+@media (pointer:coarse),(max-width:800px){#touchControls{display:block}#map{width:105px;height:105px}#feed{font-size:12px;max-width:120px}#hp{left:12px;bottom:180px;font-size:32px}#ammo{right:12px;bottom:220px;font-size:36px}#top{font-size:19px}}
 </style></head><body>
 <div id="hud">
 <div class="a" id="hurt"></div><div class="a" id="dot"></div><div class="a" id="scope"></div>
@@ -49,7 +57,7 @@ td,th{padding:3px 14px;text-align:left}
 <canvas class="a" id="map" width="150" height="150"></canvas>
 <div class="a" id="top"></div><div class="a" id="feed"></div><div class="a" id="msg"></div>
 <div class="a" id="hp"><span></span><div id="bar"><i></i></div></div>
-<div class="a" id="ammo"></div><div class="a" id="wheel"></div><div class="a" id="board"></div></div>
+<div class="a" id="ammo"></div><div class="a" id="wheel"></div><div class="a" id="board"></div><div id="touchControls" aria-label="Touch game controls"><div id="stickBase"><div id="stickKnob"></div></div><button class="touchBtn" id="fireTouch">FIRE</button><button class="touchBtn" id="meleeTouch">STAB</button><button class="touchBtn" id="jumpTouch">JUMP</button><button class="touchBtn" id="reloadTouch">RELOAD</button><button class="touchBtn" id="nadeTouch">NADE</button><button class="touchBtn" id="adsTouch">AIM</button><button class="touchBtn" id="runTouch">SPRINT</button><button class="touchBtn" id="swapTouch">SWAP</button></div></div>
 <div id="roster" hidden><div id="rlist"></div><button id="rclose">Close (Ctrl)</button></div>
 <div id="onboard"><div class="panel"><h2>Welcome to Call of Huddy</h2><div>Choose your username to get started.</div><input id="firstUsername" maxlength="14" placeholder="Username (3–14 characters)" autocomplete="nickname"><button id="googleStart" class="go">Continue with Google</button><small>Your account, username and friends will be saved across devices. Google handles sign-in securely; this game never stores your Google password.</small><div id="onboardError" role="status"></div></div></div>
 <div id="menu">
@@ -397,6 +405,27 @@ dress();buildMap(0);squad();$('#name').onchange=()=>{if(named()){if(party)party.
 function pause(){if(roster)toggleRoster();holdWheel(false);paused=true;fire=ads=false;for(const k in keys)keys[k]=0;$('#menu').style.display='flex';$('#solo').firstChild.textContent=mode=='solo'?(over?'Play again':'Resume bot match'):'Bot match';$('#resume').hidden=!(mode=='online'&&room);squad();drawPlayers()}
 $('#resume').onclick=()=>start('online');
 let wasLocked=false;document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)wasLocked=true;else if(wasLocked){wasLocked=false;pause()}});
+
+// Touch controls: left virtual stick moves; dragging the open screen rotates view.
+const stickBase=document.getElementById('stickBase'),stickKnob=document.getElementById('stickKnob');
+let stickPointer=null,stickX=0,stickY=0,lookPointer=null,lastLookX=0,lastLookY=0;
+function setStick(e){const r=stickBase.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(48,len),a=Math.atan2(dy,dx);stickX=len?Math.cos(a)*m/48:0;stickY=len?Math.sin(a)*m/48:0;stickKnob.style.transform='translate('+Math.cos(a)*m+'px,'+Math.sin(a)*m+'px)'}
+stickBase.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);setStick(e)});
+stickBase.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer){e.preventDefault();setStick(e)}});
+function resetStick(){stickPointer=null;stickX=stickY=0;stickKnob.style.transform='translate(0,0)'}
+stickBase.addEventListener('pointerup',resetStick);stickBase.addEventListener('pointercancel',resetStick);
+function bindHold(id,down,up){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);down()});el.addEventListener('pointerup',e=>{e.preventDefault();up()});el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)}
+bindHold('fireTouch',()=>{if(paused)return;if(held==='gun'){if(gun.auto)fire=true;else shoot()}else use()},()=>fire=false);
+bindHold('adsTouch',()=>{ads=true},()=>ads=false);
+bindHold('runTouch',()=>{keys.ShiftLeft=1},()=>{keys.ShiftLeft=0});
+document.getElementById('meleeTouch').addEventListener('pointerdown',e=>{e.preventDefault();if(held==='gun')melee();else use()});
+document.getElementById('jumpTouch').addEventListener('pointerdown',e=>{e.preventDefault();keys.Space=1});document.getElementById('jumpTouch').addEventListener('pointerup',()=>keys.Space=0);document.getElementById('jumpTouch').addEventListener('pointercancel',()=>keys.Space=0);
+document.getElementById('reloadTouch').addEventListener('pointerdown',e=>{e.preventDefault();startReload()});
+document.getElementById('nadeTouch').addEventListener('pointerdown',e=>{e.preventDefault();throwNade()});
+document.getElementById('swapTouch').addEventListener('pointerdown',e=>{e.preventDefault();let i=current();for(let n=0;n<9;n++){i=(i+1)%9;if(usable(i)){pick(i);break}}});
+ren.domElement.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||paused||e.target.closest('#touchControls'))return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;ren.domElement.setPointerCapture(e.pointerId)});
+ren.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||e.pointerId!==lookPointer||paused)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;const sens=+(document.querySelector('#sens')?.value||.0025);me.yaw-=dx*sens*1.8;me.pitch=Math.max(-1.45,Math.min(1.45,me.pitch-dy*sens*1.8))});
+function pollGamepad(){const pads=navigator.getGamepads?navigator.getGamepads():[],p=[...pads].find(x=>x&&x.connected);if(!p){return}const ax=p.axes||[],bt=p.buttons||[],pressed=i=>!!bt[i]?.pressed;keys.KeyW=(ax[1]||0)<-.18||pressed(12)?1:0;keys.KeyS=(ax[1]||0)>.18||pressed(13)?1:0;keys.KeyA=(ax[0]||0)<-.18||pressed(14)?1:0;keys.KeyD=(ax[0]||0)>.18||pressed(15)?1:0;keys.Space=pressed(0)?1:0;keys.ShiftLeft=pressed(10)?1:0;fire=pressed(7);ads=pressed(6);if(pressed(2)&&!pollGamepad.prevX)startReload();if(pressed(1)&&!pollGamepad.prevB)melee();if(pressed(5)&&!pollGamepad.prevRB)throwNade();if(pressed(3)&&!pollGamepad.prevY){let i=current();for(let n=0;n<9;n++){i=(i+1)%9;if(usable(i)){pick(i);break}}}pollGamepad.prevX=pressed(2);pollGamepad.prevB=pressed(1);pollGamepad.prevRB=pressed(5);pollGamepad.prevY=pressed(3);const rx=ax[2]||0,ry=ax[3]||0;me.yaw-=rx*.055;me.pitch=Math.max(-1.45,Math.min(1.45,me.pitch+ry*.045)}
 addEventListener('keydown',e=>{if(paused)return;if(e.key=='Control'){if(!e.repeat)toggleRoster();return}if(roster){if(e.code=='Escape')toggleRoster();return}if(e.code=='KeyQ'){if(!e.repeat)holdWheel(true);return}const num=/^(Digit|Numpad)([1-9])$/.exec(e.code);if(num){pick(num[2]-1);flashWheel();return}keys[e.code]=1;if(/Tab|Space|Arrow/.test(e.code))e.preventDefault();if(e.code=='KeyR')startReload();if(e.code=='KeyG'&&!e.repeat)throwNade();if(e.code=='KeyV'&&!e.repeat)melee();if(e.code=='KeyF'&&!e.repeat)airstrike();if(e.code=='KeyC'&&!e.repeat&&run){slide=.55;snd(500,.4,.25)}if(e.code=='Escape')pause()});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='KeyQ'&&wheel){const i=hover;holdWheel(false);pick(i)}});
 ren.domElement.addEventListener('mousedown',e=>{if(paused)return;if(roster){toggleRoster();return}if(!document.pointerLockElement)lock();if(e.button==0){fire=true;use()}if(e.button==2&&held=='gun')ads=true});
@@ -418,7 +447,7 @@ if(!mode){const a=clock*.08;cam.position.set(Math.cos(a)*30,14,Math.sin(a)*30);c
 preview.visible=false;
 const live=!over&&(!paused||mode=='online');
 flashLight.intensity*=.6;
-if(live){cool-=dt;swing-=dt;{const p=Math.max(0,swing)/MELEE[save.melee].cd;blade.position.set(p?-.25+p*.5:.22,-.14,-.45-Math.sin(p*3.14)*.25);blade.rotation.set(-.3,p?p*1.6-.6:.2,.5)}bloom=Math.max(0,bloom-dt*.07);
+if(live){pollGamepad();if(stickPointer!==null){keys.KeyW=stickY<-.18?1:0;keys.KeyS=stickY>.18?1:0;keys.KeyA=stickX<-.18?1:0;keys.KeyD=stickX>.18?1:0;}cool-=dt;swing-=dt;{const p=Math.max(0,swing)/MELEE[save.melee].cd;blade.position.set(p?-.25+p*.5:.22,-.14,-.45-Math.sin(p*3.14)*.25);blade.rotation.set(-.3,p?p*1.6-.6:.2,.5)}bloom=Math.max(0,bloom-dt*.07);
 if(me.dead){if((me.dead-=dt)<=0)respawn()}else{
 if(reload>0&&(reload-=dt)<=0){const n=Math.min(gun.mag-mag,res);mag+=n;res-=n}
 if(fire&&gun.auto&&held=='gun')shoot();
