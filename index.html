@@ -96,7 +96,7 @@ td,th{padding:3px 14px;text-align:left}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
-<script src="net.js?v=20261221-authfix"></script>
+<script src="net.js?v=20261221-authfix2"></script>
 <script>
 /* Keep Google sign-in independent from the main game script so a game-side
    JavaScript error cannot leave the onboarding button inert. */
@@ -127,7 +127,7 @@ td,th{padding:3px 14px;text-align:left}
       emailButton.disabled=true;emailButton.textContent=mode==='create'?'Creating account…':'Signing in…';
       try{
         const user=await window.claude.use('user');
-        const result=mode==='create'?await user.registerEmail(email,password,name):await user.loginEmail(email,password);
+        const register=user.registerEmail||user.registeremail;const signIn=user.loginEmail||user.loginemail;if(mode==='create'&&typeof register!=='function')throw new Error('Updated account code did not load. Hard-refresh the page (Ctrl+Shift+R).');if(mode==='login'&&typeof signIn!=='function')throw new Error('Updated sign-in code did not load. Hard-refresh the page (Ctrl+Shift+R).');const result=mode==='create'?await register.call(user,email,password,name):await signIn.call(user,email,password);
         if(result&&typeof window.finishHuddyOnboarding==='function') await window.finishHuddyOnboarding(result);
       }catch(e){
         console.error('Email sign-in failed:',e);
