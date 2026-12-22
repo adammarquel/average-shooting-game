@@ -188,7 +188,7 @@ td,th{padding:3px 14px;text-align:left}
 <script>
 (async function(){
   // Shared DOM helper used by the game UI, menus, and match controls.
-  const $=id=>document.getElementById(id);
+  const $=selector=>document.querySelector(selector);
   const R=(min,max)=>min+Math.random()*(max-min);
   // Compact Three.js vector helper used by the scene and movement code.
   const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
