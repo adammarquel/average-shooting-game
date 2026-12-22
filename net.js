@@ -31,7 +31,7 @@
     const claim = c.D.ref(c.db, 'usernames/' + key);
     const tx = await c.D.runTransaction(claim, current => current == null ? user.uid : (current === user.uid ? user.uid : undefined));
     if (!tx.committed) throw new Error('That username is already taken. Choose another.');
-    await c.D.set(c.D.ref(c.db, 'profiles/' + user.uid), JSON.stringify({name: clean, email: user.email || '', google: true, adds: []}));
+    await c.D.set(c.D.ref(c.db, 'profiles/' + user.uid), JSON.stringify({name: clean, google: true, adds: []}));
     await c.D.set(c.D.ref(c.db, 'usernameLookup/' + key), {uid: user.uid, name: clean});
     c.currentUser = user;
     return { uid: user.uid, name: clean };
@@ -170,7 +170,27 @@
     async searchUsers(term) { const key=String(term||'').trim().toLowerCase().replace(/[^a-z0-9_]/g,'_'); if(!key) return []; const snap=await D.get(D.ref(db,'usernameLookup')); const all=snap.val()||{}; return Object.entries(all).filter(([k,v])=>k.includes(key)||String(v.name||'').toLowerCase().includes(String(term).toLowerCase())).slice(0,20).map(([k,v])=>({id:v.uid,name:v.name,key:k})); },
     sendFriendRequest(to, from, name) { return D.set(D.ref(db,'friendRequests/'+to+'/'+from), {from, name, at:D.serverTimestamp(), status:'pending'}); },
     listenRequests(uid, fn) { return D.onValue(D.ref(db,'friendRequests/'+uid), s=>fn(s.val()||{})); },
-    async respondFriendRequest(uid, from, accept) { if(accept){ await D.set(D.ref(db,'friends/'+uid+'/'+from),true); await D.set(D.ref(db,'friends/'+from+'/'+uid),true); } await D.remove(D.ref(db,'friendRequests/'+uid+'/'+from)); },
+    async respondFriendRequest(uid, from, accept) {
+      const changes = {};
+      if (accept) {
+        changes['friends/' + uid + '/' + from] = true;
+        changes['friends/' + from + '/' + uid] = true;
+      }
+      changes['friendRequests/' + uid + '/' + from] = null;
+      await D.update(D.ref(db), changes);
+    },
+    sendPartyInvite(to, from, name, code) {
+      return D.set(D.ref(db, 'partyInvites/' + to + '/' + from), {
+        from, name: String(name || 'Player').slice(0,14),
+        code: String(code || '').toUpperCase(), at: D.serverTimestamp()
+      });
+    },
+    listenPartyInvites(uid, fn) {
+      return D.onValue(D.ref(db, 'partyInvites/' + uid), s => fn(s.val() || {}));
+    },
+    async removePartyInvite(uid, from) {
+      return D.remove(D.ref(db, 'partyInvites/' + uid + '/' + from));
+    },
     async getFriends(uid) { const s=await D.get(D.ref(db,'friends/'+uid)); return Object.keys(s.val()||{}); },
     async removeFriend(uid, other) { await D.remove(D.ref(db,'friends/'+uid+'/'+other)); await D.remove(D.ref(db,'friends/'+other+'/'+uid)); },
     doc: p => ({
