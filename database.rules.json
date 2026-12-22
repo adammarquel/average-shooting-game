@@ -1,5 +1,6 @@
 {
   "rules": {
+    ".read": false,
     "rooms": {
       "$room": {
         ".read": "auth != null",
@@ -14,6 +15,38 @@
       "$uid": {
         ".write": "auth.uid === $uid",
         ".validate": "newData.isString() && newData.val().length < 8000"
+      }
+    },
+    "usernames": {
+      ".read": "auth != null",
+      "$name": {
+        ".write": "auth != null && (!data.exists() || data.val() === auth.uid)",
+        ".validate": "newData.isString() && newData.val() === auth.uid"
+      }
+    },
+    "usernameLookup": {
+      ".read": "auth != null",
+      "$name": {
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid)",
+        ".validate": "newData.child('uid').val() === auth.uid && newData.child('name').isString()"
+      }
+    },
+    "friendRequests": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && (auth.uid === $from || auth.uid === $to)",
+          ".validate": "newData.child('from').val() === auth.uid && newData.child('status').val() === 'pending'"
+        }
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$friend": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === $friend)",
+          ".validate": "newData.val() === true"
+        }
       }
     },
     "admin": {

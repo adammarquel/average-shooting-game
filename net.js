@@ -7,12 +7,36 @@
     const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     const [A, Auth, D] = await Promise.all(['app', 'auth', 'database'].map(n => import(base + 'firebase-' + n + '.js')));
     const app = A.initializeApp(cfg);
-    const uid = (await Auth.signInAnonymously(Auth.getAuth(app))).user.uid;
+    const auth = Auth.getAuth(app);
     const db = D.getDatabase(app);
-    const out = document.getElementById('amsgout');
-    if (out) out.textContent = 'Your player ID: ' + uid;
-    return { D, db, uid };
+    // Wait for Firebase to restore a returning Google session before exposing identity.
+    const currentUser = await new Promise(resolve => {
+      if (auth.currentUser) return resolve(auth.currentUser);
+      const off = Auth.onAuthStateChanged(auth, u => { off(); resolve(u); });
+    });
+    return { D, db, auth, Auth, currentUser };
   }
+  async function loginGoogle(username) {
+    const c = await (ready = ready || boot());
+    if (!c) throw new Error('Firebase is not configured. Check config.js.');
+    let user = c.auth.currentUser;
+    if (!user) {
+      const provider = new c.Auth.GoogleAuthProvider();
+      const result = await c.Auth.signInWithPopup(c.auth, provider);
+      user = result.user;
+    }
+    const clean = String(username || '').trim().replace(/\s+/g, ' ');
+    if (!/^[A-Za-z0-9_ ]{3,14}$/.test(clean)) throw new Error('Username must be 3–14 characters: letters, numbers, spaces or _.');
+    const key = clean.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    const claim = c.D.ref(c.db, 'usernames/' + key);
+    const tx = await c.D.runTransaction(claim, current => current == null ? user.uid : (current === user.uid ? user.uid : undefined));
+    if (!tx.committed) throw new Error('That username is already taken. Choose another.');
+    await c.D.set(c.D.ref(c.db, 'profiles/' + user.uid), JSON.stringify({name: clean, email: user.email || '', google: true, adds: []}));
+    await c.D.set(c.D.ref(c.db, 'usernameLookup/' + key), {uid: user.uid, name: clean});
+    c.currentUser = user;
+    return { uid: user.uid, name: clean };
+  }
+
   const parse = s => { try { return JSON.parse(s) || {}; } catch (e) { return {}; } };
 
   function join({ D, db, uid }, name) {
@@ -143,6 +167,12 @@
 
   const snap = (id, raw) => ({ id, exists: raw != null, data: () => (raw == null ? undefined : parse(raw)) });
   const store = ({ D, db }) => ({
+    async searchUsers(term) { const key=String(term||'').trim().toLowerCase().replace(/[^a-z0-9_]/g,'_'); if(!key) return []; const snap=await D.get(D.ref(db,'usernameLookup')); const all=snap.val()||{}; return Object.entries(all).filter(([k,v])=>k.includes(key)||String(v.name||'').toLowerCase().includes(String(term).toLowerCase())).slice(0,20).map(([k,v])=>({id:v.uid,name:v.name,key:k})); },
+    sendFriendRequest(to, from, name) { return D.set(D.ref(db,'friendRequests/'+to+'/'+from), {from, name, at:D.serverTimestamp(), status:'pending'}); },
+    listenRequests(uid, fn) { return D.onValue(D.ref(db,'friendRequests/'+uid), s=>fn(s.val()||{})); },
+    async respondFriendRequest(uid, from, accept) { if(accept){ await D.set(D.ref(db,'friends/'+uid+'/'+from),true); await D.set(D.ref(db,'friends/'+from+'/'+uid),true); } await D.remove(D.ref(db,'friendRequests/'+uid+'/'+from)); },
+    async getFriends(uid) { const s=await D.get(D.ref(db,'friends/'+uid)); return Object.keys(s.val()||{}); },
+    async removeFriend(uid, other) { await D.remove(D.ref(db,'friends/'+uid+'/'+other)); await D.remove(D.ref(db,'friends/'+other+'/'+uid)); },
     doc: p => ({
       set: o => D.set(D.ref(db, p), JSON.stringify(o)),
       onSnapshot: (f, err) => D.onValue(D.ref(db, p), s => f(snap(s.key, s.val())), err)
@@ -160,10 +190,11 @@
     async use(kind) {
       const c = await (ready = ready || boot().catch(e => { console.error(e); return null; }));
       if (!c) return null;
-      if (kind === 'user') return { id: async () => c.uid, isOwner: async () => c.uid === cfg.adminUid };
+      if (kind === 'user') return { id: async () => c.currentUser?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, current: () => c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
       if (kind === 'db') return store(c);
-      const lobby = join(c, '_lobby');
-      lobby.join = async name => join(c, name);
+      if (!c.currentUser) return null;
+      const lobby = join({...c, uid:c.currentUser.uid}, '_lobby');
+      lobby.join = async name => join({...c, uid:c.currentUser.uid}, name);
       return lobby;
     }
   };
