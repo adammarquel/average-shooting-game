@@ -96,7 +96,7 @@ td,th{padding:3px 14px;text-align:left}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
-<script src="net.js?v=20261221-googlefix3"></script>
+<script src="net.js?v=20261221-googlefix4"></script>
 <script>
 /* Keep Google sign-in independent from the main game script so a game-side
    JavaScript error cannot leave the onboarding button inert. */
@@ -152,13 +152,21 @@ td,th{padding:3px 14px;text-align:left}
     ev.preventDefault();ev.stopImmediatePropagation();
     const error=byId('onboardError');
     error.textContent='';
-    googleButton.disabled=true;googleButton.textContent='Connecting to Google…';
+    googleButton.disabled=true;googleButton.textContent='Opening Google…';error.textContent='Connecting to Google. Complete the account selection window…';
     try{
       const user=await window.claude.use('user');
+      if(!user)throw new Error('The Firebase sign-in service did not load. Refresh the page and try again.');
+      googleButton.textContent='Checking your account…';error.textContent='Google approved the sign-in. Loading your game profile…';
       const result=await user.loginGoogle();
-      if(result&&typeof window.finishHuddyOnboarding==='function') await window.finishHuddyOnboarding(result);
-    }catch(e){console.error('Google sign-in failed:',e);error.textContent=e.code==='auth/operation-not-allowed'?'Google sign-in is disabled in Firebase Authentication → Sign-in method.':e.message||'Google sign-in failed.';}
-    finally{googleButton.disabled=false;googleButton.textContent='Continue with Google';}
+      if(!result){error.textContent='Google sign-in is continuing in a new page. If this page stays open, refresh and try again.';return;}
+      if(typeof window.finishHuddyOnboarding!=='function')throw new Error('The game could not finish loading your account. Refresh the page.');
+      await window.finishHuddyOnboarding(result);
+      error.textContent='';
+    }catch(e){
+      console.error('Google sign-in failed:',e);
+      const code=e&&e.code?String(e.code)+' — ':'';
+      error.textContent=(code+(e&&e.message?e.message:'Google sign-in failed. Please try again.'));
+    }finally{googleButton.disabled=false;googleButton.textContent='Continue with Google';}
   },true);
   setMode('create');
 })();;
