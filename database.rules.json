@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        "$peer": {
+          ".write": "auth != null && (!data.exists() || data.child('u').val() === auth.uid)",
+          ".validate": "newData.child('u').val() === auth.uid && newData.child('j').isString() && newData.child('j').val().length < 4000"
+        }
+      }
+    },
+    "profiles": {
+      ".read": "auth != null",
+      "$uid": { ".write": "auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 8000" }
+    },
+    "admin": {
+      ".read": "auth != null",
+      ".write": "auth.uid === 'PASTE_ADMIN_UID'"
+    }
+  }
+}
