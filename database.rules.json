@@ -11,11 +11,38 @@
     },
     "profiles": {
       ".read": "auth != null",
-      "$uid": { ".write": "auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 8000" }
+      "$uid": {
+        ".write": "auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().length < 8000"
+      }
     },
     "admin": {
       ".read": "auth != null",
-      ".write": "auth.uid === 'Hudsy'"
+      ".write": "auth.uid === 'PASTE_ADMIN_UID'"
+    },
+    "partyChat": {
+      "$party": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "at"
+        ],
+        "$message": {
+          ".write": "auth != null && !data.exists()",
+          ".validate": "newData.hasChildren(['uid','name','text','at']) && newData.child('uid').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 240"
+        }
+      }
+    },
+    "partySignals": {
+      "$party": {
+        "$target": {
+          ".read": "auth != null && auth.uid === $target",
+          ".write": "auth != null",
+          "$message": {
+            ".write": "auth != null && !data.exists()",
+            ".validate": "newData.child('from').val() === auth.uid && newData.child('payload').hasChildren(['type'])"
+          }
+        }
+      }
     }
   }
 }

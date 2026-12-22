@@ -50,6 +50,93 @@
         return Promise.resolve();
       },
       onPeers(f) { subs.add(f); queueMicrotask(() => f({ peers: peers() })); return () => subs.delete(f); },
+      chat: {
+        send(text, playerName) {
+          const body = String(text || '').trim().slice(0, 240);
+          if (!body) return Promise.resolve();
+          return D.set(D.push(D.ref(db, 'partyChat/' + name.replace(/^cl-p/, ''))), {
+            uid, name: String(playerName || 'Player').slice(0, 14), text: body, at: D.serverTimestamp()
+          });
+        },
+        listen(f) {
+          const ref = D.query(D.ref(db, 'partyChat/' + name.replace(/^cl-p/, '')), D.limitToLast(60));
+          const stop = D.onChildAdded(ref, s => {
+            const v = s.val();
+            if (v && typeof v.text === 'string') f({ id: s.key, ...v });
+          });
+          return stop;
+        }
+      },
+      voice(onStream, onStatus) {
+        const root = D.ref(db, 'partySignals/' + name.replace(/^cl-p/, '') + '/' + uid);
+        const pcs = new Map(), stopsVoice = [];
+        const config = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+        let local = null, stopped = false;
+        const status = t => { if (onStatus) onStatus(t); };
+        const sendSignal = (target, payload) =>
+          D.set(D.push(D.ref(db, 'partySignals/' + name.replace(/^cl-p/, '') + '/' + target)), { from: uid, payload });
+        async function makePeer(q, initiator) {
+          if (stopped || !q || q.sameTab || !q.by || q.by === uid || pcs.has(q.by)) return;
+          const pc = new RTCPeerConnection(config), state = { pc, queued: [] };
+          pcs.set(q.by, state);
+          if (local) local.getTracks().forEach(t => pc.addTrack(t, local));
+          pc.onicecandidate = e => { if (e.candidate) sendSignal(q.by, { type: 'candidate', candidate: e.candidate.toJSON() }).catch(()=>{}); };
+          pc.ontrack = e => { if (onStream) onStream(q.by, e.streams[0]); };
+          pc.onconnectionstatechange = () => status('Voice: ' + pc.connectionState);
+          if (initiator) {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await sendSignal(q.by, { type: 'offer', sdp: pc.localDescription });
+          }
+          return state;
+        }
+        async function handle(s) {
+          const v = s.val(); if (!v || !v.from || !v.payload || stopped) return;
+          let state = pcs.get(v.from);
+          if (!state) {
+            const q = peers().find(p => p.by === v.from);
+            if (!q) return;
+            state = await makePeer(q, false);
+          }
+          if (!state) return;
+          const p = v.payload, pc = state.pc;
+          try {
+            if (p.type === 'offer') {
+              await pc.setRemoteDescription(p.sdp);
+              const answer = await pc.createAnswer();
+              await pc.setLocalDescription(answer);
+              await sendSignal(v.from, { type: 'answer', sdp: pc.localDescription });
+              for (const c of state.queued) await pc.addIceCandidate(c);
+              state.queued = [];
+            } else if (p.type === 'answer') {
+              await pc.setRemoteDescription(p.sdp);
+              for (const c of state.queued) await pc.addIceCandidate(c);
+              state.queued = [];
+            } else if (p.type === 'candidate') {
+              if (pc.remoteDescription) await pc.addIceCandidate(p.candidate);
+              else state.queued.push(p.candidate);
+            }
+          } catch (e) { console.warn('Voice signaling:', e); }
+        }
+        async function start() {
+          if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires HTTPS.');
+          local = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          status('Microphone on. Connecting to party…');
+          stops.push(D.onValue(D.ref(db, path), () => { for (const q of peers()) if (!q.sameTab && q.by && uid < q.by && !pcs.has(q.by)) makePeer(q, true).catch(()=>{}); }));
+          stopsVoice.push(D.onChildAdded(D.ref(db, 'partySignals/' + name.replace(/^cl-p/, '') + '/' + uid), handle));
+          for (const q of peers()) if (!q.sameTab && q.by && uid < q.by) await makePeer(q, true);
+          return local;
+        }
+        return {
+          start,
+          stop() {
+            stopped = true; stopsVoice.forEach(fn => fn());
+            pcs.forEach(x => x.pc.close()); pcs.clear();
+            if (local) local.getTracks().forEach(t => t.stop());
+            local = null; status('Voice chat off.');
+          }
+        };
+      },
       leave() { gone = true; clearTimeout(timer); stops.forEach(f => f()); subs.clear(); return D.remove(me); }
     };
   }

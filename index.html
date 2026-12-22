@@ -40,7 +40,7 @@ button:disabled{opacity:.4}
 #board{left:50%;top:50%;transform:translate(-50%,-50%);background:#10161bee;padding:16px 28px;display:none;min-width:300px}
 td,th{padding:3px 14px;text-align:left}
 #shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-width:820px}#shop b{grid-column:1/-1;font-size:24px}#shop button.on{border:2px solid var(--amber)}#shop small{display:block;font-weight:400}#xp{color:var(--amber);font-size:24px}
-#dot{display:none;left:50%;top:50%;width:30vmin;height:30vmin;transform:translate(-50%,-50%);border:1.6vmin solid #111;border-radius:50%;box-shadow:0 0 0 2px #666,inset 0 0 0 2px #555,inset 0 0 30px #000a;background:#7fd0ff12}#dot:after{content:"";position:absolute;left:calc(50% - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#ff2a1a;box-shadow:0 0 8px 2px #ff2a1a}
+#dot{display:none;left:50%;top:50%;width:30vmin;height:30vmin;transform:translate(-50%,-50%);border:1.6vmin solid #111;border-radius:50%;box-shadow:0 0 0 2px #666,inset 0 0 0 2px #555,inset 0 0 30px #000a;background:#7fd0ff12}#partyTools{display:none;max-width:620px;background:#080d12eF;border:1px solid #52616a;padding:10px;gap:8px}#partyTools.show{display:flex;flex-direction:column}#partyChatLog{height:135px;overflow:auto;background:#0008;padding:8px;font:16px Arial,sans-serif;user-select:text}#partyChatLog div{padding:3px 0;overflow-wrap:anywhere}#partyChatForm{display:flex;gap:6px}#partyChatForm input{flex:1;min-width:0;max-width:none}#partyAudio audio{display:none}\n#dot:after{content:"";position:absolute;left:calc(50% - 3px);top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:#ff2a1a;box-shadow:0 0 8px 2px #ff2a1a}
 </style></head><body>
 <div id="hud">
 <div class="a" id="hurt"></div><div class="a" id="dot"></div><div class="a" id="scope"></div>
@@ -82,7 +82,7 @@ td,th{padding:3px 14px;text-align:left}
 <div>Players and add friends: press Ctrl. Scores: hold Tab. Airstrike: F. Menu: Esc.</div>
 <div>First to 25 kills wins. Kills without dying give radar (3), airstrike (5) and juggernaut armor (7).</div>
 </section>
-<div id="pinfo"></div><div id="squad"></div><button id="pleave" hidden>Leave party</button>
+<div id="pinfo"></div><div id="squad"></div><div id="partyTools"><b>PARTY COMMS</b><div id="partyChatLog" aria-live="polite"></div><form id="partyChatForm"><input id="partyChatInput" maxlength="240" placeholder="Message your party…" autocomplete="off"><button class="go">Send</button></form><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="voiceToggle">Enable voice chat</button><span id="voiceStatus">Microphone off</span></div><div id="partyAudio"></div></div><button id="pleave" hidden>Leave party</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
@@ -259,10 +259,54 @@ let party=null,pcode='',lead=false,invite='';
 function squad(){const list=party?party.peers().filter(q=>q.presence.pn):[],names=party?list.map(q=>[String(q.presence.pn).slice(0,14),q.presence.lead?'Leader':'Member']):[[$('#name').value||'You','Solo']];const el=$('#squad');el.replaceChildren();for(let i=0;i<Math.max(5,names.length);i++){const d=el.appendChild(document.createElement('div')),n=names[i];d.className=n?'in':'';d.textContent=n?n[0]:'Open slot';d.appendChild(document.createElement('small')).textContent=n?n[1]:'Share party code'}
 $('#pinfo').textContent=party?'Party code: '+pcode:'';$('#pleave').hidden=!party;if(lobby)lobby.presence({party:party?pcode:null});
 const boss=list.find(q=>q.presence.lead&&!q.sameTab),m=!lead&&boss&&/^[ABC][A-Z0-9]{4}$/.test(boss.presence.m)?boss.presence.m:'';if(m&&m!==invite&&mode&&!paused)banner('Party match ready. Press Esc to deploy');invite=m;$('#deploy').hidden=!m||(mode=='online'&&code==m)}
-async function joinParty(c,boss){if(!named()||kickMe())return;try{const p=await lobby.join('cl-p'+c.toLowerCase());if(party&&party!==p)party.leave();party=p;pcode=c;lead=boss;p.presence({pn:save.name,c:save.look,lead,m:null});p.onPeers(()=>{if(party===p)squad()},()=>{party=null;squad()});squad();$('#net').textContent=boss?'Party created. Share the code, then press Private match.':'Joined party. Wait for the leader to start.'}catch(e){$('#net').textContent='Couldn’t join that party. Try again.'}}
+let partyChatStop=null,partyVoice=null,partyAudioStreams=new Map();
+function stopPartyComms(){
+  if(partyChatStop){partyChatStop();partyChatStop=null}
+  if(partyVoice){partyVoice.stop();partyVoice=null}
+  partyAudioStreams.clear();$('#partyAudio').replaceChildren();
+  $('#partyTools').classList.remove('show');$('#voiceToggle').textContent='Enable voice chat';$('#voiceStatus').textContent='Microphone off';
+}
+function addPartyMessage(m){
+  const log=$('#partyChatLog'),d=document.createElement('div');
+  const who=document.createElement('b');who.textContent=String(m.name||'Player')+': ';
+  const msg=document.createElement('span');msg.textContent=String(m.text||'').slice(0,240);
+  d.append(who,msg);log.appendChild(d);while(log.children.length>60)log.firstChild.remove();log.scrollTop=log.scrollHeight;
+}
+async function joinParty(c,boss){
+  if(!named()||kickMe())return;
+  try{
+    const p=await lobby.join('cl-p'+c.toLowerCase());
+    stopPartyComms();if(party&&party!==p)party.leave();
+    party=p;pcode=c;lead=boss;
+    p.presence({pn:save.name,c:save.look,lead,m:null});
+    p.onPeers(()=>{if(party===p)squad()},()=>{if(party===p){stopPartyComms();party=null;squad()}});
+    $('#partyTools').classList.add('show');$('#partyChatLog').replaceChildren();
+    partyChatStop=p.chat.listen(addPartyMessage);
+    $('#net').textContent=boss?'Party created. Share the code, then press Private match.':'Joined party. Wait for the leader to start.';
+    squad();
+  }catch(e){$('#net').textContent='Couldn’t join that party. Check Firebase rules and try again.'}
+}
+$('#partyChatForm').onsubmit=e=>{
+  e.preventDefault();const v=$('#partyChatInput').value.trim();
+  if(!party||!v)return;
+  party.chat.send(v,save.name).then(()=>{$('#partyChatInput').value=''}).catch(()=>$('#voiceStatus').textContent='Chat failed. Check Firebase rules.');
+};
+$('#voiceToggle').onclick=async()=>{
+  if(!party){$('#voiceStatus').textContent='Join a party first.';return}
+  if(partyVoice){partyVoice.stop();partyVoice=null;$('#voiceToggle').textContent='Enable voice chat';$('#voiceStatus').textContent='Microphone off';return}
+  try{
+    partyVoice=party.voice((peer,stream)=>{
+      let audio=partyAudioStreams.get(peer);
+      if(!audio){audio=document.createElement('audio');audio.autoplay=true;audio.playsInline=true;$('#partyAudio').appendChild(audio);partyAudioStreams.set(peer,audio)}
+      if(audio.srcObject!==stream)audio.srcObject=stream;
+      audio.play().catch(()=>{});
+    },t=>$('#voiceStatus').textContent=t);
+    await partyVoice.start();$('#voiceToggle').textContent='Turn voice chat off';
+  }catch(e){partyVoice=null;$('#voiceStatus').textContent=e.message||'Microphone unavailable. Allow mic access.'}
+};
 $('#pcreate').onclick=()=>joinParty(rand(5),true);
 $('#pjoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(/^[A-Z0-9]{5}$/.test(c))joinParty(c,false);else $('#net').textContent='Enter the party code.'};
-$('#pleave').onclick=()=>{if(party)party.leave();party=null;lead=false;squad()};
+$('#pleave').onclick=()=>{stopPartyComms();if(party)party.leave();party=null;lead=false;squad()};
 $('#deploy').onclick=async()=>{if(named()&&invite){await connect(invite);squad()}};
 $('#quick').onclick=()=>{if(named())connect('ABC'[+$('#arena').value]+'QQQQ')};
 $('#online').onclick=async()=>{if(!named())return;if(party&&!lead){$('#net').textContent='Only the party leader can start a private match.';return}const c=mode=='online'&&room&&!over&&!code.endsWith('QQQQ')?code:'ABC'[+$('#arena').value]+rand(4);await connect(c);if(party&&code==c)party.presence({m:c})};

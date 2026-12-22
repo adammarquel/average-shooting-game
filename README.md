@@ -20,3 +20,10 @@
 3. Reload, then log in under Settings.
 
 The ID belongs to that browser. Clearing site data gives you a new one.
+
+
+## Party chat and voice chat
+- Party members see a live text chat after creating or joining a party.
+- Voice chat uses browser microphone access and WebRTC peer connections. Host the game on HTTPS (GitHub Pages is HTTPS), allow microphone access, and have party members enable voice chat.
+- Publish the updated `database.rules.json` rules in Firebase Realtime Database. The new `partyChat` and `partySignals` paths are required for messaging and WebRTC signaling.
+- Voice connectivity depends on network/NAT conditions. The included public STUN server helps with many connections; some networks may require a TURN relay, which is not included.
