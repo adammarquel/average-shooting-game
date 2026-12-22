@@ -388,7 +388,8 @@ function city(){
   for(const dx of [-.7,0,.7]){const shrub=prop(new THREE.SphereGeometry(.42,8,6),0x456b4a,x+dx,.85,z);shrub.scale.set(1,.75,1)}
  }
  barrels([[17,-30],[-17,30],[40,8],[-40,-8]]);
-}\nfunction buildMap(i){arena=i;for(const m of solid.splice(1))sc.remove(m);boxes.length=ramps.length=0;deco.clear();holes.splice(0).forEach(m=>sc.remove(m));nadeList.splice(0).forEach(n=>sc.remove(n.m));[desert,yard,city][i]();scenery(i);const c=[0xc9b595,0x222a36,0x9fb4c8][i];sc.background.set(c);sc.fog.color.set(c);sc.fog.near=40;sc.fog.far=140;sky.material.color.set([0xffffff,0x39445c,0xd8e8ff][i]);sun.intensity=[1,.45,.8][i];M.ground.color.set([0xffffff,0x77808c,0x8a8f98][i])}
+}
+function buildMap(i){arena=i;for(const m of solid.splice(1))sc.remove(m);boxes.length=ramps.length=0;deco.clear();holes.splice(0).forEach(m=>sc.remove(m));nadeList.splice(0).forEach(n=>sc.remove(n.m));[desert,yard,city][i]();scenery(i);const c=[0xc9b595,0x222a36,0x9fb4c8][i];sc.background.set(c);sc.fog.color.set(c);sc.fog.near=40;sc.fog.far=140;sky.material.color.set([0xffffff,0x39445c,0xd8e8ff][i]);sun.intensity=[1,.45,.8][i];M.ground.color.set([0xffffff,0x77808c,0x8a8f98][i])}
 
 const SPAWN=[[35,35],[-35,35],[35,-35],[-35,-35],[0,33],[0,-33],[35,0],[-35,0],[15,22],[-15,-22]];
 function rampY(r,x,z){const u=(x-r.x)*r.dx+(z-r.z)*r.dz;return u<0||u>r.len+.3||Math.abs((x-r.x)*r.dz-(z-r.z)*r.dx)>r.w/2+.1?-1:(r.baseY||0)+r.h*Math.min(1,u/r.len)}
