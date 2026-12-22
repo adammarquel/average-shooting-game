@@ -186,7 +186,29 @@ td,th{padding:3px 14px;text-align:left}
 })();;
 </script>
 <script>
-const $=q=>document.querySelector(q),R=(a,b)=>a+Math.random()*(b-a),V=(x,y,z)=>new THREE.Vector3(x,y,z);
+(async function(){
+  // The game UI must wait for Three.js. If the primary CDN is unavailable,
+  // retry through independent CDNs before initializing the 3D home screen.
+  async function loadThree(url){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=url;script.onload=()=>resolve();script.onerror=()=>reject(new Error('Could not load '+url));
+      document.head.appendChild(script);
+    });
+  }
+  if(!window.THREE){
+    try{await loadThree('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js')}
+    catch(first){
+      try{await loadThree('https://unpkg.com/three@0.128.0/build/three.min.js')}
+      catch(second){
+        const status=document.getElementById('net');
+        if(status)status.textContent='3D engine could not load. Check your connection or disable CDN-blocking extensions, then refresh.';
+        console.error('Three.js failed on all CDNs',first,second);
+        return;
+      }
+    }
+  }
+
 const G=(n,info,price,mag,res,rate,dmg,spread,rec,auto,rl,fov,len,pel)=>({n,info,price,mag,res,rate,dmg,spread,rec,auto,rl,fov,len,pel});
 const GUNS=[G('VK-4','Assault rifle',0,30,120,.1,26,.022,.012,1,1.9,50,.55),G('Talon','Heavy pistol',500,12,60,.22,38,.02,.025,0,1.2,60,.22),G('Wasp','Fast SMG',1000,35,175,.068,19,.034,.008,1,1.5,58,.36),G('Breaker','Pump shotgun',2000,6,36,.8,14,.065,.06,0,2.6,62,.6,8),G('Longreach','Marksman rifle',3500,8,40,.55,70,.05,.05,0,2.4,22,.8),G('Mauler','Light machine gun',5000,80,160,.085,27,.038,.011,1,4,55,.7)];
 const MELEE=[{n:'Combat knife',info:'Quick slash',price:0,dmg:80,reach:2.3,cd:.6,len:.25},{n:'Hatchet',info:'Long reach, one hit',price:1500,dmg:120,reach:3,cd:.9,len:.4}];
@@ -583,4 +605,5 @@ animateView(dt);
 if(cool<gun.rate-.04)flash.visible=false;$('#hit').style.opacity=Math.max(0,$('#hit').style.opacity-dt*5);
 hud();ren.render(sc,cam)}
 requestAnimationFrame(tick);
+})();
 </script></body></html>
