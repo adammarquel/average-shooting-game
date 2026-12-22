@@ -35,6 +35,41 @@
     try { sessionStorage.removeItem('huddy-google-username'); } catch (_) {}
     return { uid: user.uid, name: clean };
   }
+  async function finishEmailRegistration(c, user, username) {
+    const clean = String(username || '').trim().replace(/\\s+/g, ' ');
+    if (!/^[A-Za-z0-9_ ]{3,14}$/.test(clean)) throw new Error('Username must be 3–14 characters: letters, numbers, spaces or _.');
+    const key = clean.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    const claim = c.D.ref(c.db, 'usernames/' + key);
+    const tx = await c.D.runTransaction(claim, current => current == null ? user.uid : (current === user.uid ? user.uid : undefined));
+    if (!tx.committed) throw new Error('That username is already taken. Choose another.');
+    const profileRef = c.D.ref(c.db, 'profiles/' + user.uid);
+    const existing = await c.D.get(profileRef);
+    let profile = {};
+    try { profile = JSON.parse(existing.val() || '{}') || {}; } catch (_) {}
+    profile.name = clean;
+    profile.adds = Array.isArray(profile.adds) ? profile.adds : [];
+    await c.D.set(profileRef, JSON.stringify(profile));
+    await c.D.set(c.D.ref(c.db, 'usernameLookup/' + key), {uid:user.uid,name:clean});
+    c.currentUser = user;
+    return {uid:user.uid,name:clean};
+  }
+  async function registerEmail(email, password, username) {
+    const c = await (ready = ready || boot());
+    if (!c) throw new Error('Firebase is not configured. Check config.js.');
+    const credential = await c.Auth.createUserWithEmailAndPassword(c.auth, String(email||'').trim(), String(password||''));
+    return finishEmailRegistration(c, credential.user, username);
+  }
+  async function loginEmail(email, password) {
+    const c = await (ready = ready || boot());
+    if (!c) throw new Error('Firebase is not configured. Check config.js.');
+    const credential = await c.Auth.signInWithEmailAndPassword(c.auth, String(email||'').trim(), String(password||''));
+    c.currentUser = credential.user;
+    const snap = await c.D.get(c.D.ref(c.db, 'profiles/' + credential.user.uid));
+    let p = {};
+    try { p = JSON.parse(snap.val() || '{}') || {}; } catch (_) {}
+    if (!p.name) throw new Error('This account has no game username yet. Create a new account or contact support.');
+    return {uid:credential.user.uid,name:String(p.name).trim()};
+  }
   async function loginGoogle(username) {
     const c = await (ready = ready || boot());
     if (!c) throw new Error('Firebase is not configured. Check config.js.');
@@ -236,7 +271,7 @@
     async use(kind) {
       const c = await (ready = ready || boot().catch(e => { console.error(e); return null; }));
       if (!c) return null;
-      if (kind === 'user') return { id: async () => c.currentUser?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, completeRedirect, async profile() { if (!c.currentUser) return null; const snap = await c.D.get(c.D.ref(c.db, 'profiles/' + c.currentUser.uid)); let p = {}; try { p = JSON.parse(snap.val() || '{}') || {}; } catch (_) {} return { uid: c.currentUser.uid, name: String(p.name || '').trim(), profile: p }; }, current: () => c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
+      if (kind === 'user') return { id: async () => c.currentUser?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, registerEmail, loginEmail, completeRedirect, async profile() { if (!c.currentUser) return null; const snap = await c.D.get(c.D.ref(c.db, 'profiles/' + c.currentUser.uid)); let p = {}; try { p = JSON.parse(snap.val() || '{}') || {}; } catch (_) {} return { uid: c.currentUser.uid, name: String(p.name || '').trim(), profile: p }; }, current: () => c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
       if (kind === 'db') return store(c);
       if (!c.currentUser) return null;
       const lobby = join({...c, uid:c.currentUser.uid}, '_lobby');
