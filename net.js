@@ -299,7 +299,7 @@
 
   window.claude = {
     async use(kind) {
-      const c = await (ready = ready || boot().catch(e => { console.error(e); return null; }));
+      const c = await (ready = ready || boot().catch(e => { ready = null; console.error('Firebase startup failed; a later request can retry:', e); return null; }));
       if (!c) return null;
       if (kind === 'user') return { id: async () => (c.auth.currentUser || c.currentUser)?.uid || null, isOwner: async () => !!c.currentUser && c.currentUser.uid === cfg.adminUid, loginGoogle, registerEmail, loginEmail, registeremail: registerEmail, loginemail: loginEmail, completeRedirect, async profile() { if (!c.currentUser) return null; const snap = await c.D.get(c.D.ref(c.db, 'profiles/' + c.currentUser.uid)); let p = {}; try { p = JSON.parse(snap.val() || '{}') || {}; } catch (_) {} return { uid: c.currentUser.uid, name: String(p.name || '').trim(), profile: p }; }, current: () => c.auth.currentUser || c.currentUser, signOut: () => c.Auth.signOut(c.auth) };
       if (kind === 'db') return store(c);
