@@ -304,14 +304,91 @@ for(const i of [-1,1])for(const j of [-1,1]){house(26*i,14*j,8+i*.7,9+j*.6,M.blu
 for(const [x,z,w,d,h,c] of [[-34,-5,9,5,3.1,M.red],[-34,1,9,5,3.1,M.blue],[34,-3,8,6,3.5,M.blue],[34,4,8,6,3.5,M.red]])box(x,z,w,d,h,c);
 box(-34,-2,5,2,2.6,M.crate);box(34,0,4.8,2.4,2.8,M.crate);
 barrels([[-30,0],[30,0],[0,-24],[0,24],[40,26],[-40,-26]])}
-function city(){for(const i of [-1,1])for(const j of [-1,1]){house(10*i,11*j,8+i*.7,10+j*.6,M.tower,(i*j>0)?2:1);house(27*i,13*j,10+i*.5,8+j*.8,M.wall,2);house(27*i,29*j,8+j*.6,10+i*.5,M.tower,(i*j<0)?2:1);
-box(18*i,3*j,4.2,2,1.1,M.red);box(18*i,3*j,2.2,1.9,1.7,M.blue);box(3*i,28*j,2,4.2,1.1,M.blue);box(3*i,28*j,1.9,2.2,1.7,M.red)}
-for(const [w,d,x,z] of [[96,6,0,0],[96,6,0,-21],[96,6,0,21],[5,96,0,0],[5,96,-19,0],[5,96,19,0]])prop(new THREE.BoxGeometry(w,.02,d),0x292d30,x,.01,z).receiveShadow=true;for(const z of [-21,21])for(let x=-42;x<=42;x+=8)prop(new THREE.BoxGeometry(3,.025,.16),0xd8c7a0,x,.035,z);for(const x of [-3,3])for(const z of [-42,42])prop(new THREE.BoxGeometry(.12,.03,12),0xe2d4ad,x,.035,z);for(const x of [-42,42])for(const z of [-38,-26,-14,-2,10,22,34]){prop(new THREE.CylinderGeometry(.07,.1,4,8),0x343b40,x,2,z);const lamp=prop(new THREE.BoxGeometry(.55,.12,.35),0xe8d7a4,x,4,z);lamp.material.emissive.set(0x554020)}
-// Alleys, bus-stop shelter and recessed loading-bay cover.
-box(-7,0,2,10,2.2,M.rock);box(7,0,2,10,2.2,M.rock);box(-7,0,2,10,2.2,M.rock);
-box(0,34,7,3,1.5,M.crate);box(0,38,7,3,1.5,M.crate);box(-4,36,1,7,1.5,M.crate);
-box(0,0,3,3,1.2,M.rock);barrels([[17,-30],[-17,30],[40,8],[-40,-8]])}
-function buildMap(i){arena=i;for(const m of solid.splice(1))sc.remove(m);boxes.length=ramps.length=0;deco.clear();holes.splice(0).forEach(m=>sc.remove(m));nadeList.splice(0).forEach(n=>sc.remove(n.m));[desert,yard,city][i]();scenery(i);const c=[0xc9b595,0x222a36,0x9fb4c8][i];sc.background.set(c);sc.fog.color.set(c);sc.fog.near=40;sc.fog.far=140;sky.material.color.set([0xffffff,0x39445c,0xd8e8ff][i]);sun.intensity=[1,.45,.8][i];M.ground.color.set([0xffffff,0x77808c,0x8a8f98][i])}
+function urbanBuilding(x,z,w,d,style=0,levels=2){
+ // Keep the existing walkable shell, then dress it with varied city architecture.
+ const walls=[M.wall,M.tower,M.blue],trim=[0x343b43,0x9a8d79,0x394c59,0x75675c],glass=[0x263f50,0x6f929c,0x304b5b,0x8b9c9c];
+ const wall=walls[style%walls.length],edge=trim[style%trim.length],pane=glass[style%glass.length],h=levels>1?6.25:3.25;
+ house(x,z,w,d,wall,levels);
+ const sill=.09,winW=Math.max(1.05,Math.min(1.55,w*.14)),winH=levels>1?1.12:.95;
+ // Recessed-looking framed windows on all four sides.
+ for(let floor=0;floor<(levels>1?2:1);floor++){
+  const y=floor?4.75:1.92,count=Math.max(2,Math.floor((w-2)/(winW+1.2)));
+  for(const side of [-1,1]){
+   for(let n=0;n<count;n++){
+    const px=x-w*.34+n*(w*.68/Math.max(1,count-1)),pz=z+side*(d/2+.055);
+    prop(new THREE.BoxGeometry(winW+.18,winH+.18,.09),edge,px,y,pz);
+    const glassMesh=prop(new THREE.BoxGeometry(winW,winH,.055),pane,px,y,pz+side*.055);
+    glassMesh.material.metalness=.28;glassMesh.material.roughness=.24;
+    prop(new THREE.BoxGeometry(.055,winH,.07),edge,px,y,pz+side*.09);
+    prop(new THREE.BoxGeometry(winW,.055,.07),edge,px,y,pz+side*.09);
+    if(floor===0&&style%2===0){
+     prop(new THREE.BoxGeometry(winW+.28,.12,.55),edge,px,y-.68,pz+side*.28);
+     prop(new THREE.BoxGeometry(winW+.28,.07,.55),0x59636a,px,y-.38,pz+side*.48);
+    }
+   }
+  }
+  const sideCount=Math.max(2,Math.floor((d-2)/(winW+1.2)));
+  for(const side of [-1,1])for(let n=0;n<sideCount;n++){
+   const pz=z-d*.32+n*(d*.64/Math.max(1,sideCount-1)),px=x+side*(w/2+.055);
+   const frame=prop(new THREE.BoxGeometry(.09,winH+.18,winW+.18),edge,px,y,pz);
+   const paneMesh=prop(new THREE.BoxGeometry(.055,winH,winW),pane,px+side*.055,y,pz);
+   paneMesh.material.metalness=.25;paneMesh.material.roughness=.25;
+   prop(new THREE.BoxGeometry(.07,.055,winW),edge,px+side*.09,y,pz);
+  }
+ }
+ // Strong roofline, corner pilasters and a raised rooftop utility room.
+ for(const side of [-1,1]){
+  prop(new THREE.BoxGeometry(w+.5,.28,.38),edge,x,h+.12,z+side*(d/2+.08));
+  prop(new THREE.BoxGeometry(.38,.28,d+.5),edge,x+side*(w/2+.08),h+.12,z);
+  prop(new THREE.BoxGeometry(.24,h,.24),edge,x+side*(w/2-.18),h/2,z+side*(d/2-.18));
+ }
+ prop(new THREE.BoxGeometry(w*.38,.85,d*.3),trim[(style+1)%trim.length],x-w*.12,h+.55,z);
+ // Distinct ground-floor shopfront and projecting canopy.
+ const awning=prop(new THREE.BoxGeometry(w*.72,.16,.85),style%2?0xb85b3c:0x3e7182,x,2.72,z+d/2+.58);
+ awning.rotation.x=-.08;
+ prop(new THREE.BoxGeometry(w*.72,.12,.16),0xe2d5b8,x,2.62,z+d/2+1.0);
+ // Air-conditioning units and vents make the roof feel occupied.
+ for(const side of [-1,1]){
+  const unit=prop(new THREE.BoxGeometry(1.15,.65,.85),0x737b7d,x+side*w*.23,h+.55,z-d*.12);
+  prop(new THREE.BoxGeometry(.7,.12,.08),0x343b40,unit.position.x,h+.9,unit.position.z-.45);
+ }
+}
+function city(){
+ // A compact downtown grid: mixed storefronts, apartments and office blocks.
+ const blocks=[
+  [-11,-11,13,12,0,2],[11,-11,12,13,1,2],[-11,11,12,13,2,2],[11,11,13,12,3,2],
+  [-31,-12,12,13,1,2],[31,-12,13,12,2,2],[-31,12,13,12,3,2],[31,12,12,13,0,2],
+  [-30,32,11,12,2,2],[30,32,12,11,1,2],[-30,-32,12,11,0,2],[30,-32,11,12,3,2]
+ ];
+ for(const b of blocks)urbanBuilding(...b);
+ // Paved sidewalks and a marked four-way intersection.
+ for(const [w,d,x,z] of [[96,5.6,0,0],[96,5.6,0,-21],[96,5.6,0,21],[5.6,96,0,0],[5.6,96,-19,0],[5.6,96,19,0]])
+  prop(new THREE.BoxGeometry(w,.12,d),0x30383d,x,.045,z).receiveShadow=true;
+ for(const [w,d,x,z] of [[96,2.1,0,-3.9],[96,2.1,0,3.9],[2.1,96,-3.9,0],[2.1,96,3.9,0]])
+  prop(new THREE.BoxGeometry(w,.16,d),0x777b7b,x,.1,z);
+ // Dashed lane markings and crosswalk bars.
+ for(const z of [-21,21])for(let x=-42;x<=42;x+=8)prop(new THREE.BoxGeometry(3,.025,.16),0xe8dfc5,x,.14,z);
+ for(const x of [-19,19])for(let z=-42;z<=42;z+=8)prop(new THREE.BoxGeometry(.16,.025,3),0xe8dfc5,x,.14,z);
+ for(const c of [-1,1])for(let n=0;n<6;n++){
+  prop(new THREE.BoxGeometry(1.05,.035,4.8),0xe5dfca,c*(5.3+n*1.25),.16,c*5.5);
+  prop(new THREE.BoxGeometry(4.8,.035,1.05),0xe5dfca,c*5.5,.16,c*(5.3+n*1.25));
+ }
+ // Streetlights, traffic signals, benches, planters and parking details.
+ for(const x of [-42,-19,19,42])for(const z of [-38,-26,-14,-2,10,22,34]){
+  prop(new THREE.CylinderGeometry(.07,.12,4.8,8),0x343b40,x,2.4,z);
+  const lamp=prop(new THREE.BoxGeometry(.62,.14,.38),0xf2dca1,x,4.85,z);
+  lamp.material.emissive.set(0x554020);
+  prop(new THREE.BoxGeometry(.12,.7,.12),0x343b40,x+1.15,3.7,z);
+  const signal=prop(new THREE.BoxGeometry(.32,.72,.25),0x20282c,x+1.15,3.25,z);
+  for(const [yy,c] of [[3.48,0xd94c3e],[3.25,0xe2b34b],[3.02,0x55a66c]])
+   prop(new THREE.SphereGeometry(.075,8,6),c,x+1.15,yy,z-.14);
+ }
+ for(const [x,z] of [[-7,-7],[7,-7],[-7,7],[7,7],[-37,0],[37,0]]){
+  prop(new THREE.BoxGeometry(2.6,.55,1.05),0x53615b,x,.3,z);
+  for(const dx of [-.7,0,.7]){const shrub=prop(new THREE.SphereGeometry(.42,8,6),0x456b4a,x+dx,.85,z);shrub.scale.set(1,.75,1)}
+ }
+ barrels([[17,-30],[-17,30],[40,8],[-40,-8]]);
+}\nfunction buildMap(i){arena=i;for(const m of solid.splice(1))sc.remove(m);boxes.length=ramps.length=0;deco.clear();holes.splice(0).forEach(m=>sc.remove(m));nadeList.splice(0).forEach(n=>sc.remove(n.m));[desert,yard,city][i]();scenery(i);const c=[0xc9b595,0x222a36,0x9fb4c8][i];sc.background.set(c);sc.fog.color.set(c);sc.fog.near=40;sc.fog.far=140;sky.material.color.set([0xffffff,0x39445c,0xd8e8ff][i]);sun.intensity=[1,.45,.8][i];M.ground.color.set([0xffffff,0x77808c,0x8a8f98][i])}
 
 const SPAWN=[[35,35],[-35,35],[35,-35],[-35,-35],[0,33],[0,-33],[35,0],[-35,0],[15,22],[-15,-22]];
 function rampY(r,x,z){const u=(x-r.x)*r.dx+(z-r.z)*r.dz;return u<0||u>r.len+.3||Math.abs((x-r.x)*r.dz-(z-r.z)*r.dx)>r.w/2+.1?-1:(r.baseY||0)+r.h*Math.min(1,u/r.len)}
