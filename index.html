@@ -196,6 +196,18 @@ td,th{padding:3px 14px;text-align:left}
       document.head.appendChild(script);
     });
   }
+  // Surface startup failures in the game menu instead of silently leaving a blank screen.
+  window.addEventListener('error',function(ev){
+    const status=document.getElementById('net');
+    if(status)status.textContent='Game startup error: '+(ev.message||'Unknown JavaScript error')+'. Refresh the page; if it repeats, send this message.';
+    console.error('Call Of Huddy startup error:',ev.error||ev.message);
+  });
+  window.addEventListener('unhandledrejection',function(ev){
+    const status=document.getElementById('net');
+    const reason=ev.reason;
+    if(status)status.textContent='Game startup task failed: '+(reason&&reason.message?reason.message:String(reason||'Unknown error'));
+    console.error('Call Of Huddy startup task failed:',reason);
+  });
   if(!window.THREE){
     try{await loadThree('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js')}
     catch(first){
@@ -225,7 +237,7 @@ let arena=0,radar=0,strikes=0,slide=0,lastKill=-9,sayId=0;
 function banner(t){say(t);clearTimeout(sayId);sayId=setTimeout(()=>{if(!over&&!me.dead)say('')},2500)}
 function streak(){const n=++me.streak;snd(880,.2,.2,0);let t=clock-lastKill<4?'Multi kill!':n>1?n+' kill streak':'Enemy down';lastKill=clock;if(n==3){radar=clock+25;t='Radar online'}if(n==5){strikes++;t='Airstrike ready. Aim and press F'}if(n==7){me.hp=250;t='Juggernaut armor!'}banner(t)}
 function airstrike(){if(!strikes||me.dead||over)return;strikes--;sc.updateMatrixWorld();ray.set(cam.position,V(0,0,-1).applyQuaternion(cam.quaternion));const at=ray.intersectObjects(solid)[0]?.point||me.p;for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.9,8),new THREE.MeshBasicMaterial({color:0x222222}));m.position.set(at.x+R(-6,6),25,at.z+R(-6,6));sc.add(m);nadeList.push({m,v:V(0,-8,0),t:1.5+i*.18})}banner('Airstrike incoming. Stand clear!')}
-function named(){const n=save.name||$('#name').value.trim();if(!n){$('#net').textContent='Enter your name before starting a match.';$('#name').focus();return false}save.name=n;keep();return true}
+function named(){const n=save.name||$('#name').value.trim()||'Recruit';save.name=n;$('#name').value=n;keep();return true}
 function characterShop(){const el=$('#characters');if(!el)return;el.replaceChildren();for(const c of CHARACTERS){const owned=(save.ownedCharacters||['man','woman']).includes(c.id),active=(save.character||'man')===c.id,b=el.appendChild(document.createElement('button'));b.className='characterCard'+(active?' equipped':'');b.innerHTML='<span class=\"portrait\">'+c.mark+'</span><strong>'+c.name+'</strong><small>'+c.role+'</small><small>'+(active?'EQUIPPED':owned?'Owned · Select':('Unlock · '+c.price+' XP'))+'</small>';b.disabled=!owned&&save.bal<c.price;b.onclick=()=>{if(!owned){save.bal-=c.price;save.ownedCharacters=[...(save.ownedCharacters||['man','woman']),c.id]}save.character=c.id;keep();characterShop();dress()}}}
 function shop(){const el=$('#shop');el.replaceChildren();for(const [k,[title,list]] of Object.entries(LISTS)){el.appendChild(document.createElement('b')).textContent=title;list.forEach((it,i)=>{const b=el.appendChild(document.createElement('button')),own=save.own.includes(k+i),on=save[k]==i;b.textContent=it.n;b.appendChild(document.createElement('small')).textContent=it.info+'. '+(on?'Equipped':own?'Equip':'Buy for '+it.price+' XP');b.className=on?'on':'';b.disabled=!own&&save.bal<it.price;b.onclick=()=>{if(!own){save.bal-=it.price;save.own.push(k+i)}save[k]=i;keep();shop();equip()}})}}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('sel',x===b));document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('show',s.dataset.tab==b.dataset.go));if(b.dataset.go=='armory')shop()});
@@ -536,8 +548,8 @@ document.getElementById('accountSwitch').addEventListener('click',async()=>{try{
 $('#googleStart').onclick=async()=>{$('#onboardError').textContent='';$('#googleStart').disabled=true;$('#googleStart').textContent='Connecting to Google…';try{const user=await window.claude.use('user');const result=await user.loginGoogle();if(result)await finishOnboarding(result)}catch(e){console.error('Google sign-in failed:',e);const messages={'auth/unauthorized-domain':'This site is not authorized for Google sign-in in Firebase. Add hudsonterry41.github.io under Firebase Authentication → Settings → Authorized domains.','auth/operation-not-allowed':'Google sign-in is disabled in Firebase Authentication → Sign-in method.','auth/network-request-failed':'Network error connecting to Google. Check your connection and try again.','auth/popup-closed-by-user':'Google sign-in was closed before finishing. Please try again.','auth/cancelled-popup-request':'A Google sign-in window was already opened. Please finish that window.'};$('#onboardError').textContent=messages[e.code]||e.message||'Google sign-in failed. Try again.'}finally{$('#googleStart').disabled=false;$('#googleStart').textContent='Continue with Google'}};
 async function restoreSession(){try{const u=await window.claude.use('user');if(!u){$('#onboardError').textContent='Could not connect to the sign-in service. Refresh and try again.';return}const redirected=await u.completeRedirect();if(redirected){await finishOnboarding(redirected);return}const current=u.current();if(current){const saved=await u.profile();if(saved&&saved.name){save.name=saved.name;$('#name').value=saved.name;$('#name').disabled=true;localStorage.setItem('cl-save',JSON.stringify(save));$('#onboard').style.display='none';$('#net').textContent='Welcome back, '+saved.name+'!';await initFriends();return}$('#onboard').style.display='flex';$('#onboardError').textContent='Your Google account is signed in, but its game profile is not finished. Select Continue with Google to complete sign-in automatically.';$('#firstUsername').focus();return}$('#firstUsername').focus()}catch(e){console.error('Account restore failed:',e);$('#onboardError').textContent=e.message||'Could not connect to Firebase.'}}
 
-restoreSession();setInterval(()=>{if(uid)drawFriends()},3000);
-dress();buildMap(0);squad();$('#name').onchange=()=>{if(named()){if(party)party.presence({pn:save.name});squad()}};$('#arena').onchange=()=>{if(!mode)buildMap(+$('#arena').value)};
+restoreSession().catch(e=>console.warn('Session restore skipped; offline play remains available:',e));setInterval(()=>{if(uid)drawFriends()},3000);
+try{dress();buildMap(0);squad();}catch(e){console.error('Game scene initialization failed:',e);$('#net').textContent='Game scene could not initialize: '+(e.message||e);}$('#name').onchange=()=>{if(named()){if(party)party.presence({pn:save.name});squad()}};$('#arena').onchange=()=>{if(!mode)buildMap(+$('#arena').value)};
 function pause(){if(roster)toggleRoster();holdWheel(false);paused=true;fire=ads=false;for(const k in keys)keys[k]=0;$('#menu').style.display='flex';$('#solo').firstChild.textContent=mode=='solo'?(over?'Play again':'Resume bot match'):'Bot match';$('#resume').hidden=!(mode=='online'&&room);squad();drawPlayers()}
 $('#resume').onclick=()=>start('online');
 let wasLocked=false;document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)wasLocked=true;else if(wasLocked){wasLocked=false;pause()}});
