@@ -54,7 +54,7 @@
         ".read": "auth != null && auth.uid === $to",
         "$from": {
           ".write": "auth != null && (auth.uid === $from || auth.uid === $to)",
-          ".validate": "newData.child('from').val() === $from && newData.child('code').isString() && newData.child('code').val().matches(/^[A-Z0-9]{5}$/)"
+          ".validate": "newData.child('from').val() === $from && newData.child('code').isString() && newData.child('code').val().length === 5"
         }
       }
     },
