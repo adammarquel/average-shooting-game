@@ -96,7 +96,7 @@ td,th{padding:3px 14px;text-align:left}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
-<script src="net.js?v=20261221-authfix2"></script>
+<script src="net.js?v=20261221-googlefix3"></script>
 <script>
 /* Keep Google sign-in independent from the main game script so a game-side
    JavaScript error cannot leave the onboarding button inert. */
@@ -150,13 +150,12 @@ td,th{padding:3px 14px;text-align:left}
     const googleButton=target&&target.closest?target.closest('#googleStart'):null;
     if(!googleButton)return;
     ev.preventDefault();ev.stopImmediatePropagation();
-    const input=byId('firstUsername'),error=byId('onboardError'),name=(input.value||'').trim();
+    const error=byId('onboardError');
     error.textContent='';
-    if(!/^[A-Za-z0-9_ ]{3,14}$/.test(name)){error.textContent='Enter a username of 3–14 characters using letters, numbers, spaces or _.';input.focus();return;}
     googleButton.disabled=true;googleButton.textContent='Connecting to Google…';
     try{
       const user=await window.claude.use('user');
-      const result=await user.loginGoogle(name);
+      const result=await user.loginGoogle();
       if(result&&typeof window.finishHuddyOnboarding==='function') await window.finishHuddyOnboarding(result);
     }catch(e){console.error('Google sign-in failed:',e);error.textContent=e.code==='auth/operation-not-allowed'?'Google sign-in is disabled in Firebase Authentication → Sign-in method.':e.message||'Google sign-in failed.';}
     finally{googleButton.disabled=false;googleButton.textContent='Continue with Google';}
@@ -490,8 +489,8 @@ $('#friendSearch').addEventListener('input',drawFriends);
 async function finishOnboarding(result){if(!result)return;save.name=result.name;$('#name').value=result.name;$('#name').disabled=true;localStorage.setItem('cl-save',JSON.stringify(save));$('#onboard').style.display='none';await initFriends();$('#net').textContent='Welcome, '+result.name+'! Your account is saved.'}
 window.finishHuddyOnboarding=finishOnboarding;
 document.getElementById('accountSwitch').addEventListener('click',async()=>{try{const user=await window.claude.use('user');await user.signOut();uid=null;$('#name').value='';$('#name').disabled=false;$('#onboard').style.display='flex';$('#onboardError').textContent='Signed out. Sign in or create an account.';$('#accountEmail').value='';$('#accountPassword').value='';$('#firstUsername').focus()}catch(e){$('#net').textContent='Could not sign out: '+(e.message||'Try again.')}});
-$('#googleStart').onclick=async()=>{const name=$('#firstUsername').value.trim();$('#onboardError').textContent='';$('#googleStart').disabled=true;$('#googleStart').textContent='Connecting to Google…';try{const user=await window.claude.use('user');const result=await user.loginGoogle(name);if(result)await finishOnboarding(result)}catch(e){console.error('Google sign-in failed:',e);const messages={'auth/unauthorized-domain':'This site is not authorized for Google sign-in in Firebase. Add hudsonterry41.github.io under Firebase Authentication → Settings → Authorized domains.','auth/operation-not-allowed':'Google sign-in is disabled in Firebase Authentication → Sign-in method.','auth/network-request-failed':'Network error connecting to Google. Check your connection and try again.','auth/popup-closed-by-user':'Google sign-in was closed before finishing. Please try again.','auth/cancelled-popup-request':'A Google sign-in window was already opened. Please finish that window.'};$('#onboardError').textContent=messages[e.code]||e.message||'Google sign-in failed. Try again.'}finally{$('#googleStart').disabled=false;$('#googleStart').textContent='Continue with Google'}};
-async function restoreSession(){try{const u=await window.claude.use('user');if(!u){$('#onboardError').textContent='Could not connect to the sign-in service. Refresh and try again.';return}const redirected=await u.completeRedirect();if(redirected){await finishOnboarding(redirected);return}const current=u.current();if(current){const saved=await u.profile();if(saved&&saved.name){save.name=saved.name;$('#name').value=saved.name;$('#name').disabled=true;localStorage.setItem('cl-save',JSON.stringify(save));$('#onboard').style.display='none';$('#net').textContent='Welcome back, '+saved.name+'!';await initFriends();return}$('#onboard').style.display='flex';$('#onboardError').textContent='Your Google account is signed in. Enter the username you used before to reconnect your profile.';$('#firstUsername').focus();return}$('#firstUsername').focus()}catch(e){console.error('Account restore failed:',e);$('#onboardError').textContent=e.message||'Could not connect to Firebase.'}}
+$('#googleStart').onclick=async()=>{$('#onboardError').textContent='';$('#googleStart').disabled=true;$('#googleStart').textContent='Connecting to Google…';try{const user=await window.claude.use('user');const result=await user.loginGoogle();if(result)await finishOnboarding(result)}catch(e){console.error('Google sign-in failed:',e);const messages={'auth/unauthorized-domain':'This site is not authorized for Google sign-in in Firebase. Add hudsonterry41.github.io under Firebase Authentication → Settings → Authorized domains.','auth/operation-not-allowed':'Google sign-in is disabled in Firebase Authentication → Sign-in method.','auth/network-request-failed':'Network error connecting to Google. Check your connection and try again.','auth/popup-closed-by-user':'Google sign-in was closed before finishing. Please try again.','auth/cancelled-popup-request':'A Google sign-in window was already opened. Please finish that window.'};$('#onboardError').textContent=messages[e.code]||e.message||'Google sign-in failed. Try again.'}finally{$('#googleStart').disabled=false;$('#googleStart').textContent='Continue with Google'}};
+async function restoreSession(){try{const u=await window.claude.use('user');if(!u){$('#onboardError').textContent='Could not connect to the sign-in service. Refresh and try again.';return}const redirected=await u.completeRedirect();if(redirected){await finishOnboarding(redirected);return}const current=u.current();if(current){const saved=await u.profile();if(saved&&saved.name){save.name=saved.name;$('#name').value=saved.name;$('#name').disabled=true;localStorage.setItem('cl-save',JSON.stringify(save));$('#onboard').style.display='none';$('#net').textContent='Welcome back, '+saved.name+'!';await initFriends();return}$('#onboard').style.display='flex';$('#onboardError').textContent='Your Google account is signed in, but its game profile is not finished. Select Continue with Google to complete sign-in automatically.';$('#firstUsername').focus();return}$('#firstUsername').focus()}catch(e){console.error('Account restore failed:',e);$('#onboardError').textContent=e.message||'Could not connect to Firebase.'}}
 
 restoreSession();setInterval(()=>{if(uid)drawFriends()},3000);
 dress();buildMap(0);squad();$('#name').onchange=()=>{if(named()){if(party)party.presence({pn:save.name});squad()}};$('#arena').onchange=()=>{if(!mode)buildMap(+$('#arena').value)};
