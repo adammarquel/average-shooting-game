@@ -59,7 +59,7 @@ td,th{padding:3px 14px;text-align:left}
 <div class="a" id="hp"><span></span><div id="bar"><i></i></div></div>
 <div class="a" id="ammo"></div><div class="a" id="wheel"></div><div class="a" id="board"></div><div id="touchControls" aria-label="Touch game controls"><div id="stickBase"><div id="stickKnob"></div></div><button class="touchBtn" id="fireTouch">FIRE</button><button class="touchBtn" id="meleeTouch">STAB</button><button class="touchBtn" id="jumpTouch">JUMP</button><button class="touchBtn" id="reloadTouch">RELOAD</button><button class="touchBtn" id="nadeTouch">NADE</button><button class="touchBtn" id="adsTouch">AIM</button><button class="touchBtn" id="runTouch">SPRINT</button><button class="touchBtn" id="swapTouch">SWAP</button></div></div>
 <div id="roster" hidden><div id="rlist"></div><button id="rclose">Close (Ctrl)</button></div>
-<div id="onboard"><div class="panel"><h2>Welcome to Call of Huddy</h2><div>Choose your username to get started.</div><input id="firstUsername" maxlength="14" placeholder="Username (3–14 characters)" autocomplete="nickname"><button id="googleStart" class="go">Continue with Google</button><small>Your account, username and friends will be saved across devices. Google handles sign-in securely; this game never stores your Google password.</small><div id="onboardError" role="status"></div></div></div>
+<div id="onboard"><div class="panel"><h2>Welcome to Call of Huddy</h2><div>Sign in or create an account to save your username, friends and progress.</div><div style="display:flex;gap:8px"><button id="createMode" class="go" type="button">Create account</button><button id="loginMode" type="button">Sign in</button></div><input id="firstUsername" maxlength="14" placeholder="Username (3–14 characters)" autocomplete="nickname"><input id="accountEmail" type="email" placeholder="Email address" autocomplete="email"><input id="accountPassword" type="password" placeholder="Password (at least 6 characters)" autocomplete="new-password"><button id="emailSubmit" class="go" type="button">Create account</button><button id="googleStart" type="button">Continue with Google</button><small>Use an email address you can access. Passwords are handled by Firebase Authentication, not stored by this game.</small><div id="onboardError" role="status"></div></div></div>
 <div id="menu">
 <header><h1>Call of Huddy</h1><button data-go="play" class="sel">Play</button><button data-go="soldier">Soldier</button><button data-go="armory" id="shopbtn">Armory</button><button data-go="friends">Friends</button><button data-go="settings">Settings</button><button data-go="admin" id="atab" hidden>Admin</button><span id="xp"></span></header>
 <div id="net">Connecting to multiplayer…</div><button id="resume" class="go" hidden>Return to online match</button>
@@ -101,48 +101,68 @@ td,th{padding:3px 14px;text-align:left}
 /* Keep Google sign-in independent from the main game script so a game-side
    JavaScript error cannot leave the onboarding button inert. */
 (function(){
-  document.addEventListener('click', async function(ev){
-    const button=ev.target && ev.target.closest ? ev.target.closest('#googleStart') : null;
-    if(!button) return;
-    ev.preventDefault(); ev.stopImmediatePropagation();
-    const input=document.getElementById('firstUsername');
-    const error=document.getElementById('onboardError');
-    const name=(input && input.value || '').trim();
-    error.textContent='';
-    if(!/^[A-Za-z0-9_ ]{3,14}$/.test(name)){
-      error.textContent='Enter a username of 3–14 characters using letters, numbers, spaces or _.';
-      if(input) input.focus();
+  let mode='create';
+  const byId=id=>document.getElementById(id);
+  function setMode(next){
+    mode=next;
+    byId('firstUsername').style.display=mode==='create'?'block':'none';
+    byId('accountPassword').autocomplete=mode==='create'?'new-password':'current-password';
+    byId('emailSubmit').textContent=mode==='create'?'Create account':'Sign in';
+    byId('createMode').classList.toggle('go',mode==='create');
+    byId('loginMode').classList.toggle('go',mode==='login');
+    byId('onboardError').textContent='';
+  }
+  document.addEventListener('click',async function(ev){
+    const target=ev.target;
+    const modeButton=target&&target.closest?target.closest('#createMode,#loginMode'):null;
+    if(modeButton){ev.preventDefault();setMode(modeButton.id==='createMode'?'create':'login');return;}
+    const emailButton=target&&target.closest?target.closest('#emailSubmit'):null;
+    if(emailButton){
+      ev.preventDefault();ev.stopImmediatePropagation();
+      const email=byId('accountEmail').value.trim(),password=byId('accountPassword').value,name=byId('firstUsername').value.trim(),error=byId('onboardError');
+      error.textContent='';
+      if(!email||!byId('accountEmail').checkValidity()){error.textContent='Enter a valid email address.';byId('accountEmail').focus();return;}
+      if(password.length<6){error.textContent='Password must be at least 6 characters.';byId('accountPassword').focus();return;}
+      if(mode==='create'&&!/^[A-Za-z0-9_ ]{3,14}$/.test(name)){error.textContent='Choose a username of 3–14 characters using letters, numbers, spaces or _.';byId('firstUsername').focus();return;}
+      emailButton.disabled=true;emailButton.textContent=mode==='create'?'Creating account…':'Signing in…';
+      try{
+        const user=await window.claude.use('user');
+        const result=mode==='create'?await user.registerEmail(email,password,name):await user.loginEmail(email,password);
+        if(result&&typeof window.finishHuddyOnboarding==='function') await window.finishHuddyOnboarding(result);
+      }catch(e){
+        console.error('Email sign-in failed:',e);
+        const messages={
+          'auth/operation-not-allowed':'Email/password sign-in is disabled. In Firebase Console, open Authentication → Sign-in method and enable Email/Password.',
+          'auth/unauthorized-domain':'Add hudsonterry41.github.io in Firebase Authentication → Settings → Authorized domains.',
+          'auth/email-already-in-use':'That email already has an account. Choose Sign in.',
+          'auth/invalid-email':'Enter a valid email address.',
+          'auth/weak-password':'Choose a stronger password (at least 6 characters).',
+          'auth/invalid-credential':'Email or password is incorrect.',
+          'auth/user-not-found':'No account was found for that email. Choose Create account.',
+          'auth/wrong-password':'Password is incorrect.',
+          'auth/too-many-requests':'Too many attempts. Wait a little and try again.',
+          'auth/network-request-failed':'Network error. Check your connection and try again.'
+        };
+        error.textContent=messages[e.code]||e.message||'Could not sign in. Please try again.';
+      }finally{emailButton.disabled=false;emailButton.textContent=mode==='create'?'Create account':'Sign in';}
       return;
     }
-    button.disabled=true; button.textContent='Connecting to Google…';
+    const googleButton=target&&target.closest?target.closest('#googleStart'):null;
+    if(!googleButton)return;
+    ev.preventDefault();ev.stopImmediatePropagation();
+    const input=byId('firstUsername'),error=byId('onboardError'),name=(input.value||'').trim();
+    error.textContent='';
+    if(!/^[A-Za-z0-9_ ]{3,14}$/.test(name)){error.textContent='Enter a username of 3–14 characters using letters, numbers, spaces or _.';input.focus();return;}
+    googleButton.disabled=true;googleButton.textContent='Connecting to Google…';
     try{
-      if(!window.claude || typeof window.claude.use!=='function') throw new Error('The sign-in service did not load. Refresh the page and try again.');
       const user=await window.claude.use('user');
-      if(!user || typeof user.loginGoogle!=='function') throw new Error('Firebase could not start. Check your connection and refresh the page.');
       const result=await user.loginGoogle(name);
-      if(result){
-        const panel=document.getElementById('onboard');
-        const nameField=document.getElementById('name');
-        if(nameField){nameField.value=result.name;nameField.disabled=true;}
-        try{const old=JSON.parse(localStorage.getItem('cl-save')||'{}');old.name=result.name;localStorage.setItem('cl-save',JSON.stringify(old));}catch(_){}
-        if(panel) panel.style.display='none';
-        error.textContent='Signed in successfully. Loading your account…';
-        if(typeof window.finishHuddyOnboarding==='function') await window.finishHuddyOnboarding(result);
-      }
-    }catch(e){
-      console.error('Google sign-in failed:',e);
-      const messages={
-        'auth/unauthorized-domain':'This site is not authorized in Firebase. Add hudsonterry41.github.io under Firebase Authentication → Settings → Authorized domains.',
-        'auth/operation-not-allowed':'Google sign-in is disabled. Enable Google under Firebase Authentication → Sign-in method.',
-        'auth/network-request-failed':'Network error connecting to Google. Check your connection and try again.',
-        'auth/popup-closed-by-user':'The Google window was closed before sign-in finished.',
-        'auth/popup-blocked':'The browser blocked the Google window. Allow pop-ups for this site and try again.',
-        'auth/cancelled-popup-request':'A Google sign-in window is already opening. Finish that window first.'
-      };
-      error.textContent=messages[e.code]||e.message||'Google sign-in failed. Open the browser console for details.';
-    }finally{button.disabled=false;button.textContent='Continue with Google';}
+      if(result&&typeof window.finishHuddyOnboarding==='function') await window.finishHuddyOnboarding(result);
+    }catch(e){console.error('Google sign-in failed:',e);error.textContent=e.code==='auth/operation-not-allowed'?'Google sign-in is disabled in Firebase Authentication → Sign-in method.':e.message||'Google sign-in failed.';}
+    finally{googleButton.disabled=false;googleButton.textContent='Continue with Google';}
   },true);
-})();
+  setMode('create');
+})();;
 </script>
 <script>
 const $=q=>document.querySelector(q),R=(a,b)=>a+Math.random()*(b-a),V=(x,y,z)=>new THREE.Vector3(x,y,z);
