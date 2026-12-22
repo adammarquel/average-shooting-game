@@ -187,6 +187,8 @@ td,th{padding:3px 14px;text-align:left}
 </script>
 <script>
 (async function(){
+  // Shared DOM helper used by the game UI, menus, and match controls.
+  const $=id=>document.getElementById(id);
   // The game UI must wait for Three.js. If the primary CDN is unavailable,
   // retry through independent CDNs before initializing the 3D home screen.
   async function loadThree(url){
