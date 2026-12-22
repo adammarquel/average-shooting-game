@@ -159,8 +159,22 @@ td,th{padding:3px 14px;text-align:left}
       googleButton.textContent='Checking your account…';error.textContent='Google approved the sign-in. Loading your game profile…';
       const result=await user.loginGoogle();
       if(!result){error.textContent='Google sign-in is continuing in a new page. If this page stays open, refresh and try again.';return;}
-      if(typeof window.finishHuddyOnboarding!=='function')throw new Error('The game could not finish loading your account. Refresh the page.');
-      await window.finishHuddyOnboarding(result);
+      if(typeof window.finishHuddyOnboarding==='function'){
+        await window.finishHuddyOnboarding(result);
+      }else{
+        // Keep account sign-in usable even if the optional game bootstrap failed.
+        // Firebase has already created/loaded the durable profile at this point.
+        let local={};
+        try{local=JSON.parse(localStorage.getItem('cl-save')||'{}')||{}}catch(_){}
+        local.name=String(result.name||'Player').trim();
+        localStorage.setItem('cl-save',JSON.stringify(local));
+        const nameField=byId('name');
+        if(nameField){nameField.value=local.name;nameField.disabled=true;}
+        const onboarding=byId('onboard');
+        if(onboarding)onboarding.style.display='none';
+        const status=byId('net');
+        if(status)status.textContent='Welcome, '+local.name+'! Your Google account is signed in and your profile is saved. Refresh if the game menu does not appear.';
+      }
       error.textContent='';
     }catch(e){
       console.error('Google sign-in failed:',e);
