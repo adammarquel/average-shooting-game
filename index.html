@@ -283,7 +283,7 @@ if(levels>1){
  box(x-a+.18,z,.36,d-.45,6.25,m,3.52);
  box(x+a-.18,z-b*.48,.36,d*.28,6.25,m,3.52);box(x+a-.18,z+b*.48,.36,d*.28,6.25,m,3.52);
  const run=Math.min(9,Math.max(7.5,d*.72));
- ramp(x+a+.95,z+run/2,0,-1,run,2.05,6.45);
+ ramp(x+a+.75,z+run/2,0,-1,run,2.05,6.45);
  box(x,z,w-.45,d-.45,6.45,M.floor,6.25);
  for(const sideZ of [-1,1]){const glow=prop(new THREE.BoxGeometry(w*.35,.07,.08),0xd6b77a,x,4.7,z+sideZ*(b-.12));glow.material.emissive.set(0x34200a)}
 }
@@ -457,7 +457,7 @@ let gun,mag,res,nades,cool=0,reload=0,ads=false,fire=false,run=false,mode='',tim
 const keys={},peers=new Map(),net={seq:0,hits:[],shots:0,kb:null};let room=null,clock=0;
 function feed(t){const d=document.createElement('div');d.textContent=t;$('#feed').prepend(d);setTimeout(()=>d.remove(),5000)}
 function say(t){$('#msg').textContent=t}
-function spawnPoint(){const foes=[...bots.filter(b=>!b.dead).map(b=>b.p),...[...peers.values()].map(o=>o.g.position)];const near=s=>Math.min(99,...foes.map(f=>Math.hypot(f.x-s[0],f.z-s[1])))+R(0,12);return SPAWN.map(s=>[near(s),s]).sort((a,b)=>b[0]-a[0])[0][1]}
+function spawnPoint(){const foes=[...bots.filter(b=>!b.dead).map(b=>b.p),...[...peers.values()].map(o=>o.g.position)];const clear=SPAWN.filter(s=>!blocked(s[0],s[1],0,.85,1.8));const pool=clear.length?clear:SPAWN;const near=s=>Math.min(99,...foes.map(f=>Math.hypot(f.x-s[0],f.z-s[1])))+R(0,12);return pool.map(s=>[near(s),s]).sort((a,b)=>b[0]-a[0])[0][1]}
 function respawn(){const [x,z]=spawnPoint();me.p.set(x,0,z);me.yaw=Math.atan2(x,z);me.pitch=0;me.hp=100;ammo={};held='gun';me.streak=0;me.dead=0;me.vy=0;mag=gun.mag;res=gun.res;nades=2;reload=0;say('')}
 function hurt(dmg,by){if(me.dead||over)return;me.hp-=dmg;me.hurtAt=clock;snd(160,.15,.25,0);if(me.hp<=0){me.hp=0;me.dead=3;me.d++;fire=ads=false;let who='your own grenade';if(by&&by.bot){by.bot.k++;who=by.bot.name}else if(by&&by.peer){who=peers.get(by.peer)?.name||'an enemy';net.kb={by:by.peer,n:me.d}}feed(who+' eliminated '+me.name);say('Eliminated by '+who)}}
 function damage(t,dmg,head){if(head)dmg*=2;$('#hit').style.opacity=1;$('#hit').style.color=head?'#ff5540':'#fff';snd(1400,.05,.2,0);
