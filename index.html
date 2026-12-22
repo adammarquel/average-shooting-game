@@ -265,7 +265,6 @@ const boxes=[],solid=[ground],ramps=[],deco=new THREE.Group(),B=48;sc.add(deco);
 function box(x,z,w,d,h,m,y0=0){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h-y0,d),m);b.position.set(x,(h+y0)/2,z);b.castShadow=b.receiveShadow=true;sc.add(b);solid.push(b);boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,y0})}
 /* ramp: low end at x,z, rising along dx,dz */
 function ramp(x,z,dx,dz,len,w,h,baseY=0){const m=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(len,h),.16,w),M.crate);m.position.set(x+dx*len/2,baseY+h/2-.08,z+dz*len/2);m.rotation.order='YXZ';m.rotation.y=Math.atan2(-dz,dx);m.rotation.z=Math.atan2(h,len);m.castShadow=m.receiveShadow=true;sc.add(m);solid.push(m);ramps.push({x,z,dx,dz,len,w,h,baseY})}
-function stairRamp(x,z,dx,dz,len,w,h,baseY=0,count=10){ramp(x,z,dx,dz,len,w,h,baseY);solid[solid.length-1].visible=false;const alongX=Math.abs(dx)>.5,step=len/count;for(let i=0;i<count;i++){const top=baseY+(i+1)*h/count,cx=x+dx*(i+.5)*step,cz=z+dz*(i+.5)*step;const tread=prop(new THREE.BoxGeometry(alongX?step+.06:w,top-baseY,alongX?w:step+.06),0x77736b,cx,(baseY+top)/2,cz);tread.material.roughness=.95;prop(new THREE.BoxGeometry(alongX?step+.06:w,.055,alongX?w:step+.06),0xaaa397,cx,top-.025,cz)}}
 /* enterable building: two rooms, doors, windows, walkable roof with a ramp */
 function house(x,z,w,d,m,levels=1){
 const t=.3,H=3,a=w/2,b=d/2,side=(w-2.4)/2;
@@ -275,14 +274,17 @@ const inner=(d-2.4)/2;for(const e of [-1,1])box(x+a/3,z+e*(1.2+inner/2),t,inner,
 box(x,z,w+.3,d+.3,3.25,M.floor,3);
 box(x-a+1,z-b+1,1.2,1.2,.9,M.crate);box(x+a-.9,z+b-1.6,.9,2,.8,M.crate);
 for(const sideZ of [-1,1])for(const wx of [-.29,.29]){const px=x+wx*w,pz=z+sideZ*(b+.18),pane=prop(new THREE.BoxGeometry(Math.max(.75,w*.16),.72,.045),0x7896a0,px,1.95,pz);pane.material=new THREE.MeshStandardMaterial({color:0x7896a0,metalness:.18,roughness:.22,emissive:0x18232a});for(const [yy,ww] of [[1.57,Math.max(.88,w*.18)],[2.33,Math.max(.88,w*.18)]])prop(new THREE.BoxGeometry(ww,.07,.08),0x514d43,px,yy,pz);for(const xx of [-Math.max(.4,w*.08),Math.max(.4,w*.08)])prop(new THREE.BoxGeometry(.07,.82,.08),0x514d43,px+xx,1.95,pz);prop(new THREE.BoxGeometry(Math.max(.7,w*.15),.035,.09),0x514d43,px,1.95,pz)}
-ramp(x+a+1.05,z+b,0,-1,d,1.7,3.25);
+if(levels===1)ramp(x+a+1.05,z+b,0,-1,d,1.7,3.25);
 if(levels>1){
-// Open-sided upper lookout: a proper second floor, low cover walls and a raised access ramp.
+// Second story with a continuous roof deck and one full-height exterior ramp.
 box(x,z,w-.45,d-.45,3.52,M.floor,3.25);
 box(x,z-b+.18,w-.45,.36,6.25, m,3.52);box(x,z+b-.18,w-.45,.36,6.25,m,3.52);
 box(x-a+.18,z,.36,d-.45,6.25,m,3.52);
 box(x+a-.18,z-b*.48,.36,d*.28,6.25,m,3.52);box(x+a-.18,z+b*.48,.36,d*.28,6.25,m,3.52);
-stairRamp(x+a+1.05,z,-1,0,w+.45,1.65,2.73,3.52,10);
+// One continuous ramp rises from ground level through the side opening to the second-story roof.
+const run=Math.max(12,Math.min(16,w+2));
+ramp(x+a-.18+run,z,-1,0,run,2.2,6.45);
+box(x,z,w-.45,d-.45,6.45,M.floor,6.25);
 for(const sideZ of [-1,1]){const glow=prop(new THREE.BoxGeometry(w*.35,.07,.08),0xd6b77a,x,4.7,z+sideZ*(b-.12));glow.material.emissive.set(0x34200a)}
 }
 }
