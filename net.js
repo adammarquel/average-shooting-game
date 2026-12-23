@@ -277,6 +277,14 @@
     listenOutgoingRequests(uid, fn) {
       return D.onValue(D.ref(db,'outgoingFriendRequests/'+uid), s=>fn(s.val()||{}));
     },
+    async syncOutgoingRequests(from, ids, name) {
+      const changes = {};
+      for (const to of [...new Set(ids||[])]) {
+        if (!to || to === from) continue;
+        changes['outgoingFriendRequests/'+from+'/'+to] = {to, name:String(name||'Player').slice(0,14), status:'pending'};
+      }
+      if (Object.keys(changes).length) await D.update(D.ref(db), changes);
+    },
     listenRequests(uid, fn) { return D.onValue(D.ref(db,'friendRequests/'+uid), s=>fn(s.val()||{})); },
     async respondFriendRequest(uid, from, accept) {
       const changes = {};
