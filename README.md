@@ -1,4 +1,4 @@
-# Call of Huddy
+# AVERAGE SHOOTING GAME
 
 ## 1. Set up Firebase (free Spark plan)
 1. At console.firebase.google.com, create a project.
