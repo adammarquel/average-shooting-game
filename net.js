@@ -183,21 +183,29 @@
         }
       },
       voice(onStream, onStatus) {
-        const root = D.ref(db, 'partySignals/' + name.replace(/^cl-p/, '') + '/' + uid);
-        const pcs = new Map(), stopsVoice = [];
+        const partyId = name.replace(/^cl-p/, '');
+        const pcs = new Map(), voiceStops = [];
         const config = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
-        let local = null, stopped = false;
+        let audioTrack = null, videoTrack = null, stopped = false, started = false;
         const status = t => { if (onStatus) onStatus(t); };
         const sendSignal = (target, payload) =>
-          D.set(D.push(D.ref(db, 'partySignals/' + name.replace(/^cl-p/, '') + '/' + target)), { from: uid, payload });
+          D.set(D.push(D.ref(db, 'partySignals/' + partyId + '/' + target)), { from: uid, payload });
+        async function applyTracks(state) {
+          await Promise.all([
+            state.audioSender.replaceTrack(audioTrack),
+            state.videoSender.replaceTrack(videoTrack)
+          ]);
+        }
         async function makePeer(q, initiator) {
           if (stopped || !q || q.sameTab || !q.by || q.by === uid || pcs.has(q.by)) return;
-          const pc = new RTCPeerConnection(config), state = { pc, queued: [] };
+          const pc = new RTCPeerConnection(config);
+          const state = { pc, queued: [], audioSender: pc.addTransceiver('audio', {direction:'sendrecv'}).sender,
+            videoSender: pc.addTransceiver('video', {direction:'sendrecv'}).sender };
           pcs.set(q.by, state);
-          if (local) local.getTracks().forEach(t => pc.addTrack(t, local));
+          await applyTracks(state);
           pc.onicecandidate = e => { if (e.candidate) sendSignal(q.by, { type: 'candidate', candidate: e.candidate.toJSON() }).catch(()=>{}); };
-          pc.ontrack = e => { if (onStream) onStream(q.by, e.streams[0]); };
-          pc.onconnectionstatechange = () => status('Voice: ' + pc.connectionState);
+          pc.ontrack = e => { if (onStream) onStream(q.by, e.streams[0] || new MediaStream([e.track])); };
+          pc.onconnectionstatechange = () => status('Party connection: ' + pc.connectionState);
           if (initiator) {
             const offer = await pc.createOffer();
             await pc.setLocalDescription(offer);
@@ -217,6 +225,7 @@
           const p = v.payload, pc = state.pc;
           try {
             if (p.type === 'offer') {
+              if (pc.signalingState !== 'stable') return;
               await pc.setRemoteDescription(p.sdp);
               const answer = await pc.createAnswer();
               await pc.setLocalDescription(answer);
@@ -224,6 +233,7 @@
               for (const c of state.queued) await pc.addIceCandidate(c);
               state.queued = [];
             } else if (p.type === 'answer') {
+              if (pc.signalingState !== 'have-local-offer') return;
               await pc.setRemoteDescription(p.sdp);
               for (const c of state.queued) await pc.addIceCandidate(c);
               state.queued = [];
@@ -231,24 +241,60 @@
               if (pc.remoteDescription) await pc.addIceCandidate(p.candidate);
               else state.queued.push(p.candidate);
             }
-          } catch (e) { console.warn('Voice signaling:', e); }
+          } catch (e) { console.warn('Party media signaling:', e); }
         }
         async function start() {
-          if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires HTTPS.');
-          local = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          status('Microphone on. Connecting to party…');
-          stops.push(D.onValue(D.ref(db, path), () => { for (const q of peers()) if (!q.sameTab && q.by && uid < q.by && !pcs.has(q.by)) makePeer(q, true).catch(()=>{}); }));
-          stopsVoice.push(D.onChildAdded(D.ref(db, 'partySignals/' + name.replace(/^cl-p/, '') + '/' + uid), handle));
+          if (started) return;
+          if (!window.RTCPeerConnection) throw new Error('This browser does not support live party media.');
+          started = true;
+          voiceStops.push(D.onValue(D.ref(db, path), () => {
+            for (const q of peers()) if (!q.sameTab && q.by && uid < q.by && !pcs.has(q.by)) makePeer(q, true).catch(e => { console.warn(e); status('Could not connect to party member.'); });
+          }));
+          voiceStops.push(D.onChildAdded(D.ref(db, 'partySignals/' + partyId + '/' + uid), handle));
           for (const q of peers()) if (!q.sameTab && q.by && uid < q.by) await makePeer(q, true);
-          return local;
+          status('Party media ready. Enable your microphone or camera when ready.');
+        }
+        async function setMicrophone(enabled) {
+          if (!started || stopped) throw new Error('Start party media first.');
+          if (enabled && !audioTrack) {
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone access requires HTTPS.');
+            const stream = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+            audioTrack = stream.getAudioTracks()[0] || null;
+          } else if (!enabled && audioTrack) {
+            audioTrack.stop(); audioTrack = null;
+          }
+          await Promise.all([...pcs.values()].map(applyTracks));
+          status(audioTrack ? 'Microphone on. Party members can hear you.' : 'Microphone off.');
+          return !!audioTrack;
+        }
+        async function setCamera(enabled) {
+          if (!started || stopped) throw new Error('Start party media first.');
+          if (enabled && !videoTrack) {
+            if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access requires HTTPS.');
+            const stream = await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
+            videoTrack = stream.getVideoTracks()[0] || null;
+            if (!videoTrack) throw new Error('No camera was found.');
+          } else if (!enabled && videoTrack) {
+            videoTrack.stop(); videoTrack = null;
+          }
+          await Promise.all([...pcs.values()].map(applyTracks));
+          status(videoTrack ? 'Camera on. Party members can see you.' : 'Camera off.');
+          return !!videoTrack;
         }
         return {
-          start,
+          start, setMicrophone, setCamera,
+          get microphoneOn(){ return !!audioTrack; },
+          get cameraOn(){ return !!videoTrack; },
+          get localVideoStream(){ return videoTrack ? new MediaStream([videoTrack]) : null; },
           stop() {
-            stopped = true; stopsVoice.forEach(fn => fn());
+            if (stopped) return;
+            stopped = true; voiceStops.forEach(fn => fn());
             pcs.forEach(x => x.pc.close()); pcs.clear();
-            if (local) local.getTracks().forEach(t => t.stop());
-            local = null; status('Voice chat off.');
+            if (audioTrack) audioTrack.stop();
+            if (videoTrack) videoTrack.stop();
+            audioTrack = videoTrack = null;
+            D.remove(D.ref(db, 'partySignals/' + partyId + '/' + uid)).catch(()=>{});
+            status('Party media off. Microphone and camera stopped.');
           }
         };
       },
