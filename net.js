@@ -184,7 +184,7 @@
       },
       voice(onStream, onStatus) {
         const partyId = name.replace(/^cl-p/, '');
-        const pcs = new Map(), voiceStops = [];
+        const pcs = new Map(), voiceStops = [], remoteStreams = new Map();
         const config = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
         let audioTrack = null, videoTrack = null, stopped = false, started = false;
         const status = t => { if (onStatus) onStatus(t); };
@@ -204,7 +204,7 @@
           pcs.set(q.by, state);
           await applyTracks(state);
           pc.onicecandidate = e => { if (e.candidate) sendSignal(q.by, { type: 'candidate', candidate: e.candidate.toJSON() }).catch(()=>{}); };
-          pc.ontrack = e => { if (onStream) onStream(q.by, e.streams[0] || new MediaStream([e.track])); };
+          pc.ontrack = e => { let stream = remoteStreams.get(q.by); if (!stream) { stream = new MediaStream(); remoteStreams.set(q.by, stream); } if (!stream.getTracks().some(t => t.id === e.track.id)) stream.addTrack(e.track); if (onStream) onStream(q.by, stream, e.track); e.track.onunmute = () => { if (onStream) onStream(q.by, stream, e.track); }; e.track.onmute = () => { if (onStream) onStream(q.by, stream, e.track); }; };
           pc.onconnectionstatechange = () => status('Party connection: ' + pc.connectionState);
           if (initiator) {
             const offer = await pc.createOffer();
@@ -289,7 +289,7 @@
           stop() {
             if (stopped) return;
             stopped = true; voiceStops.forEach(fn => fn());
-            pcs.forEach(x => x.pc.close()); pcs.clear();
+            pcs.forEach(x => x.pc.close()); pcs.clear(); remoteStreams.clear();
             if (audioTrack) audioTrack.stop();
             if (videoTrack) videoTrack.stop();
             audioTrack = videoTrack = null;
