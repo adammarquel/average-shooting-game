@@ -688,7 +688,7 @@ const EMOTES=[
  {id:'pose',name:'Wanna See Me',sub:'Showcase pose'}
 ];
 let activeEmote=null,emoteWheelOpen=false;
-function openEmotes(open){emoteWheelOpen=!!open;let el=document.getElementById('emotePanel');if(!el){el=document.createElement('div');el.id='emotePanel';el.innerHTML='<strong>EMOTE SELECT</strong><div id="emoteChoices"></div><small>Press B to close · Select an emote</small>';document.body.appendChild(el);const choices=el.querySelector('#emoteChoices');for(const e of EMOTES){const b=document.createElement('button');b.innerHTML='<b>'+e.name+'</b><small>'+e.sub+'</small>';b.addEventListener('click',()=>playEmote(e.id));choices.appendChild(b)}}el.classList.toggle('show',emoteWheelOpen);if(open){fire=ads=false;for(const k in keys)keys[k]=0;if(document.pointerLockElement)document.exitPointerLock?.()}}
+function openEmotes(open){emoteWheelOpen=!!open;let el=document.getElementById('emotePanel');if(!el){el=document.createElement('div');el.id='emotePanel';el.innerHTML='<strong>EMOTE SELECT</strong><div id="emoteChoices"></div><small>Press B to close · Select an emote</small>';document.body.appendChild(el);const choices=el.querySelector('#emoteChoices');for(const e of EMOTES){const b=document.createElement('button');b.innerHTML='<b>'+e.name+'</b><small>'+e.sub+'</small>';b.addEventListener('click',()=>playEmote(e.id));choices.appendChild(b)}}el.classList.toggle('show',emoteWheelOpen);if(!open&&mode&&!paused)lock();if(open){fire=ads=false;for(const k in keys)keys[k]=0;if(document.pointerLockElement)document.exitPointerLock?.()}}
 function playEmote(id){const e=EMOTES.find(x=>x.id===id);if(!e||!mode||me.dead||over)return;const stamp=Date.now();activeEmote={id:e.id,at:stamp};openEmotes(false);if(room&&mode==='online')send();feed(me.name+' performed '+e.name);setTimeout(()=>{if(activeEmote?.at===stamp){activeEmote=null;if(room&&mode==='online')send()}},4300)}
 function animateEmote(g){const state=g?.userData?.emote;if(!g?.arms||!state)return;const elapsed=(performance.now()-state.at)/1000;if(elapsed>4.2){g.userData.emote=null;g.arms.forEach(a=>a.rotation.set(0,0,0));g.legs.forEach(a=>a.rotation.x=0);g.position.y=g.userData.emoteBaseY||0;g.rotation.z=0;return}
 const p=elapsed,beat=Math.sin(p*Math.PI*4),slow=Math.sin(p*Math.PI*2),left=g.arms[0],right=g.arms[1];
@@ -813,7 +813,7 @@ let last=performance.now(),bob=0,sendAt=0;
 let lastFrameError='';let lastFrameErrorAt=0;function tick(now){try{let dt=Math.min(.05,(now-last)/1000);last=now;if(wheel&&mode=='solo')dt*=.2;clock+=dt;cloudGroup.children.forEach(c=>{c.position.x+=c.userData.speed*dt;if(c.position.x>115)c.position.x=-115;c.position.z+=Math.sin(clock*.08+c.position.x*.02)*.012});
 if(!mode){const a=clock*.08;cam.position.set(Math.cos(a)*30,14,Math.sin(a)*30);cam.lookAt(0,0,0);cam.updateMatrixWorld();vm.visible=blade.visible=false;preview.position.copy(cam.localToWorld(V(1.3*cam.aspect/1.7,-1.1,-2.8)));preview.rotation.y=clock*.7;ren.render(sc,cam);return}
 preview.visible=false;
-const live=!over&&(!paused||mode=='online');
+const live=!over&&!emoteWheelOpen&&(!paused||mode=='online');
 flashLight.intensity*=.6;
 if(live){pollGamepad();if(stickPointer!==null){keys.KeyW=stickY<-.18?1:0;keys.KeyS=stickY>.18?1:0;keys.KeyA=stickX<-.18?1:0;keys.KeyD=stickX>.18?1:0;}cool-=dt;swing-=dt;{const p=Math.max(0,swing)/MELEE[save.melee].cd;blade.position.set(p?-.25+p*.5:.22,-.14,-.45-Math.sin(p*3.14)*.25);blade.rotation.set(-.3,p?p*1.6-.6:.2,.5)}bloom=Math.max(0,bloom-dt*.07);
 if(me.dead){if((me.dead-=dt)<=0)respawn()}else{
