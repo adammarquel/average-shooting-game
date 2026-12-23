@@ -609,7 +609,7 @@ let paused=true;
 function lock(){try{const r=ren.domElement.requestPointerLock();r&&r.catch(()=>{})}catch(e){}}
 function start(m){AC=AC||new (window.AudioContext||window.webkitAudioContext)();
 if(mode=='online'&&m=='online'&&over)newRound(round+1);
-if(mode!==m||over||(m=='solo'&&arena!=+$('#arena').value)){paid=false;strikes=radar=0;buildMap(m=='online'?Math.max(0,'ABC'.indexOf(code[0])):+$('#arena').value);bots.forEach(b=>sc.remove(b.g));bots=[];peers.forEach(o=>sc.remove(o.g));peers.clear();mode=m;over=false;time=600;me.k=me.d=0;net.kb=null;equip();me.name=$('#name').value.trim()||'Recruit';if(m=='solo')makeBots();respawn();if(m=='solo')leave()}
+if(mode!==m||over||(m=='solo'&&arena!=+$('#arena').value)){paid=false;strikes=radar=0;buildMap(m=='online'?Math.max(0,'ABCDE'.indexOf(code[0])):+$('#arena').value);bots.forEach(b=>sc.remove(b.g));bots=[];peers.forEach(o=>sc.remove(o.g));peers.clear();mode=m;over=false;time=600;me.k=me.d=0;net.kb=null;equip();me.name=$('#name').value.trim()||'Recruit';if(m=='solo')makeBots();respawn();if(m=='solo')leave()}
 paused=false;$('#menu').style.display='none';$('#hud').style.display='block';document.activeElement.blur();lock()}
 $('#solo').onclick=()=>{if(named())start('solo')};const rand=n=>Array.from({length:n},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
 let party=null,pcode='',lead=false,invite='';
@@ -666,8 +666,8 @@ $('#pcreate').onclick=()=>joinParty(rand(5),true);
 $('#pjoin').onclick=()=>{const c=$('#code').value.trim().toUpperCase();if(/^[A-Z0-9]{5}$/.test(c))joinParty(c,false);else $('#net').textContent='Enter the party code.'};
 $('#pleave').onclick=()=>{stopPartyComms();if(party)party.leave();party=null;lead=false;squad()};
 $('#deploy').onclick=async()=>{if(named()&&invite){await connect(invite);squad()}};
-$('#quick').onclick=()=>{if(named())connect('ABC'[+$('#arena').value]+'QQQQ')};
-$('#online').onclick=async()=>{if(!named())return;if(party&&!lead){$('#net').textContent='Only the party leader can start a private match.';return}const c=mode=='online'&&room&&!over&&!code.endsWith('QQQQ')?code:'ABC'[+$('#arena').value]+rand(4);await connect(c);if(party&&code==c)party.presence({m:c})};
+$('#quick').onclick=()=>{if(named())connect('ABCDE'[+$('#arena').value]+'QQQQ')};
+$('#online').onclick=async()=>{if(!named())return;if(party&&!lead){$('#net').textContent='Only the party leader can start a private match.';return}const c=mode=='online'&&room&&!over&&!code.endsWith('QQQQ')?code:'ABCDE'[+$('#arena').value]+rand(4);await connect(c);if(party&&code==c)party.presence({m:c})};
 $('#join').onclick=()=>{if(!named())return;const c=$('#code').value.trim().toUpperCase();if(/^[A-Z0-9]{5}$/.test(c))connect(c);else $('#net').textContent='Enter the 5-character code.'};
 save.ownedCharacters=Array.isArray(save.ownedCharacters)?save.ownedCharacters:['man','woman'];if(!save.ownedCharacters.includes('man'))save.ownedCharacters.push('man');if(!save.ownedCharacters.includes('woman'))save.ownedCharacters.push('woman');if(!CHARACTERS.some(c=>c.id===save.character)||!save.ownedCharacters.includes(save.character))save.character='man';
 keep();characterShop();
