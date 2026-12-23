@@ -52,6 +52,30 @@ td,th{padding:3px 14px;text-align:left}
 .touchBtn{position:absolute;pointer-events:auto;touch-action:none;border:2px solid #ffffff88;border-radius:50%;background:#111c;color:#fff;min-width:56px;min-height:56px;padding:5px;font:700 11px Arial,sans-serif;text-align:center;box-shadow:0 3px 12px #0008}
 #fireTouch{right:22px;bottom:34px;width:78px;height:78px;background:#b73527dd}#meleeTouch{right:112px;bottom:38px;width:62px;height:62px;background:#a56a25dd}#jumpTouch{right:32px;bottom:130px}#reloadTouch{right:105px;bottom:126px}#nadeTouch{right:177px;bottom:105px}#adsTouch{right:177px;bottom:28px}#runTouch{left:176px;bottom:35px}#swapTouch{right:25px;top:95px}
 @media (pointer:coarse),(max-width:800px){#touchControls{display:block}#map{width:105px;height:105px}#feed{font-size:12px;max-width:120px}#hp{left:12px;bottom:180px;font-size:32px}#ammo{right:12px;bottom:220px;font-size:36px}#top{font-size:19px}}
+
+/* Tactical menu refresh: high-contrast briefing panels and compact navigation. */
+#menu{background:linear-gradient(110deg,#080d12f5 0%,#111a20ed 48%,#080d12b8 100%),radial-gradient(ellipse at 78% 18%,#8d6a3433,transparent 45%);gap:13px}
+#menu header{gap:18px;border-bottom:1px solid #b9c2c833;padding:8px 0 14px}
+#menu header h1{font-size:clamp(30px,4vw,48px);letter-spacing:.025em;text-transform:uppercase}
+#menu header button{font:22px Staatliches,Impact,sans-serif;color:#c5cbd0;padding:9px 12px;border:0;border-bottom:3px solid transparent;transition:color .15s,background .15s}
+#menu header button.sel,#menu header button:hover{color:#ffb13d;border-bottom-color:#ffb13d;background:#ffb13d12}
+#net{font:13px Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#aeb8bf}
+#seasonNote{border-left-color:#ffb13d;background:linear-gradient(90deg,#ffb13d20,#111923aa);max-width:820px}
+#menu section{max-width:760px;background:linear-gradient(135deg,#1a242be8,#0c1218e8);border:1px solid #ffffff20;border-top:3px solid #ffb13d;padding:16px;box-shadow:0 12px 34px #0005}
+#menu section.show{display:flex}
+#menu section h2{font:24px 'Black Ops One',Impact,sans-serif;color:#f0b45d;margin:2px 0}
+#menu label{font:17px Arial,sans-serif;color:#d7dde1;flex-wrap:wrap}
+#menu input,#menu select{background:#10171d;border:1px solid #53616a;border-radius:2px;font:16px Arial,sans-serif;min-height:38px}
+#menu .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#menu .tiles button{background:linear-gradient(135deg,#26323b,#11181e);border:1px solid #52616b;border-left:4px solid #ffb13d;clip-path:none;text-transform:uppercase;letter-spacing:.04em}
+#menu .tiles button:hover:enabled{background:#ffb13d;color:#111}
+#menu .tiles button small{font:12px Arial,sans-serif;text-transform:none;letter-spacing:0;margin-top:5px}
+#menu button.go,#deploy{background:linear-gradient(90deg,#f7b34e,#d8892c);color:#111;border:0;font-weight:bold}
+#squad div{background:#111a20;border:1px solid #ffffff24;border-top:3px solid #65727b}
+#squad div.in{border-top-color:#ffb13d;background:linear-gradient(#ffb13d24,#10171d)}
+#partyTools{background:#10171dcc;border:1px solid #ffffff22;padding:10px}
+@media(max-width:800px){#menu{padding:12px 3vw}#menu header{gap:5px}#menu header button{font-size:17px;padding:7px 6px}#menu section{padding:11px}#menu .tiles{grid-template-columns:1fr 1fr}}
+
 </style></head><body>
 <div id="hud">
 <div class="a" id="hurt"></div><div class="a" id="dot"></div><div class="a" id="scope"></div>
@@ -69,7 +93,7 @@ td,th{padding:3px 14px;text-align:left}
 <div id="players" style="max-width:620px"></div>
 <section data-tab="play" class="show">
 <label>Your name <input id="name" maxlength="14" placeholder="Required"></label>
-<label>Map <select id="arena"><option value="0">Desert village</option><option value="1">Night freight yard</option><option value="2">City streets</option></select></label>
+<label>Map <select id="arena"><option value="0">Desert village</option><option value="1">Night freight yard</option><option value="2">Old Quarter</option><option value="3">Crown Estate</option><option value="4">Highrise Works</option></select></label>
 <div class="tiles">
 <button class="mp" id="quick" disabled>Quick match<small>Open lobby for the chosen map</small></button>
 <button class="mp" id="online" disabled>Private match<small>Brings your party along</small></button>
@@ -298,7 +322,7 @@ function prop(geo,color,x,y,z){const m=new THREE.Mesh(geo,new THREE.MeshStandard
 function scenery(i){for(let k=-B;k<=B;k+=6)for(const [x,z] of [[k,-B-.6],[k,B+.6],[-B-.6,k],[B+.6,k]])prop(new THREE.BoxGeometry(.2,1.4,.2),0x3a3026,x,.7,z);
 for(const y of [.7,1.2])for(const s of [-1,1]){prop(new THREE.BoxGeometry(2*B,.05,.05),0x222222,0,y,s*(B+.6));prop(new THREE.BoxGeometry(.05,.05,2*B),0x222222,s*(B+.6),y,0)}
 for(let k=0;k<70;k++){const a=R(0,6.28),r=R(55,100),x=Math.cos(a)*r,z=Math.sin(a)*r;
-if(i==2){const h=R(8,30),m=new THREE.Mesh(new THREE.BoxGeometry(R(6,11),h,R(6,11)),M.tower);m.position.set(x,h/2,z);deco.add(m)}
+if(i==2||i==4){const h=R(8,30),m=new THREE.Mesh(new THREE.BoxGeometry(R(6,11),h,R(6,11)),M.tower);m.position.set(x,h/2,z);deco.add(m)}
 else if(k<22)prop(new THREE.ConeGeometry(R(12,24),R(8,22),7),i?0x1c2226:0x8a7355,x*1.25,3,z*1.25);
 else{prop(new THREE.CylinderGeometry(.25,.4,3,6),0x4a3724,x,1.5,z);prop(new THREE.ConeGeometry(R(1.4,2.4),R(3,5),7),i?0x1d3326:0x6b7a3a,x,4.5,z)}}}
 function desert(){house(0,0,15,10,M.wall,2);house(-22,-14,8.5,11,M.wall);house(20,-12,12,8.5,M.wall,2);house(-20,16,9,8,M.wall);house(22,15,11,10,M.wall,2);
@@ -412,7 +436,63 @@ function city(){
  }
  barrels([[17,-30],[-17,30],[40,8],[-40,-8]]);
 }
-function buildMap(i){arena=i;for(const m of solid.splice(1))sc.remove(m);boxes.length=ramps.length=0;deco.clear();holes.splice(0).forEach(m=>sc.remove(m));nadeList.splice(0).forEach(n=>sc.remove(n.m));[desert,yard,city][i]();scenery(i);const c=[0xc9b595,0x222a36,0x9fb4c8][i];sc.background.set(c);sc.fog.color.set(c);sc.fog.near=40;sc.fog.far=140;sky.material.color.set([0xffffff,0x39445c,0xd8e8ff][i]);sun.intensity=[1,.45,.8][i];M.ground.color.set([0xffffff,0x77808c,0x8a8f98][i])}
+
+function estate(){
+ // Original modern hillside compound with distinct wings, courtyards and garden routes.
+ house(-24,-22,15,13,M.wall,2);house(24,-22,15,13,M.wall,2);
+ house(-24,23,13,15,M.blue,2);house(24,23,16,13,M.wall,1);
+ box(0,-27,13,5,2.8,M.floor);box(0,27,13,5,2.8,M.floor);
+ // Courtyard terraces, low retaining walls and a central reflecting pool.
+ box(0,0,26,20,.55,M.floor);box(0,0,11,7,.72,M.blue,.35);
+ prop(new THREE.CylinderGeometry(5.4,5.8,.22,32),0xd2d1c7,0,.88,0);
+ prop(new THREE.CylinderGeometry(3.6,3.9,.28,32),0x4e8490,0,1.02,0);
+ prop(new THREE.CylinderGeometry(.55,.8,2.2,12),0x9b4f36,0,2.2,0);
+ for(const x of [-17,17])for(const z of [-12,12]){
+  prop(new THREE.BoxGeometry(2.8,.45,2.8),0x777b6c,x,.24,z);
+  for(const dx of [-.65,0,.65]){const shrub=prop(new THREE.SphereGeometry(.48,8,6),0x52734c,x+dx,.78,z);shrub.scale.set(1,.75,1)}
+ }
+ // Curved-feel stepped paths, planters and vehicle court.
+ for(const [x,z,w,d] of [[0,-14,5,12],[0,14,5,12],[-17,0,10,4],[17,0,10,4]])box(x,z,w,d,.18,M.floor);
+ for(const x of [-34,34])for(const z of [-30,-15,0,15,30]){
+  prop(new THREE.CylinderGeometry(.12,.16,3.6,8),0x343b40,x,1.8,z);
+  prop(new THREE.SphereGeometry(.22,8,6),0xe6d5a2,x,3.65,z);
+ }
+ for(const [x,z] of [[-7,-34],[7,-34],[-7,34],[7,34]])box(x,z,4.5,2.3,1.2,M.crate);
+ barrels([[-38,8],[38,-8],[-10,39],[10,-39]]);
+}
+function construction(){
+ // Original multilevel redevelopment site: active work zones and traversable rooftops.
+ house(-25,-23,14,12,M.wall,2);house(24,-22,13,12,M.blue,1);
+ box(-25,23,18,14,3.8,M.blue);box(24,22,19,15,2.6,M.wall);
+ // Raised concrete decks and short access ramps.
+ box(0,0,17,15,3.2,M.floor);ramp(-8,-7,1,0,8,3,3.2);
+ box(0,0,16,14,3.45,M.floor,3.2);
+ for(const x of [-8,8])for(const z of [-7,7]){
+  prop(new THREE.BoxGeometry(.42,6,.42),0x4b5557,x,3,z);
+  prop(new THREE.BoxGeometry(.42,6,.42),0x4b5557,x,3,z+1.1);
+  prop(new THREE.BoxGeometry(16,.3,.3),0xb66b2d,x,5.8,z);
+ }
+ // Container stacks, pallets, barriers and site offices.
+ for(const [x,z,w,d,h,c] of [[-39,-7,8,5,3.1,M.red],[-39,0,8,5,3.1,M.blue],[39,-6,8,5,3.1,M.blue],[39,1,8,5,3.1,M.red],[0,31,10,5,3.1,M.crate],[0,-34,10,5,3.1,M.blue]])box(x,z,w,d,h,c);
+ for(const x of [-33,-18,18,33]){
+  for(const z of [-35,35]){
+   prop(new THREE.BoxGeometry(.55,22,.55),0x9b713b,x,11,z);
+   prop(new THREE.BoxGeometry(22,.48,.48),0xb17b3b,x+ (x<0?8:-8),21,z);
+   prop(new THREE.BoxGeometry(9,.38,.38),0x8b693e,x+(x<0?4:-4),19,z);
+   for(const dx of [-4,4])prop(new THREE.BoxGeometry(.18,3,.18),0x4a4f50,x+dx,19.5,z);
+  }
+ }
+ // Scaffolding, stair landings and work lights.
+ for(const x of [-14,14])for(const z of [-26,26]){
+  for(const y of [1,3,5])prop(new THREE.BoxGeometry(7,.14,.14),0x9a9b91,x,y,z);
+  for(const dx of [-3.3,3.3])prop(new THREE.BoxGeometry(.14,5,.14),0x777f7e,x+dx,2.5,z);
+  prop(new THREE.BoxGeometry(7,.14,.14),0x777f7e,x,2.5,z+1.5);
+ }
+ for(const [x,z] of [[-13,-9],[13,9],[-34,18],[34,-18]])box(x,z,3,3,1.1,M.crate);
+ barrels([[-30,10],[30,-10],[-6,39],[6,-39]]);
+}
+
+function buildMap(i){arena=i;for(const m of solid.splice(1))sc.remove(m);boxes.length=ramps.length=0;deco.clear();holes.splice(0).forEach(m=>sc.remove(m));nadeList.splice(0).forEach(n=>sc.remove(n.m));[desert,yard,city,estate,construction][i]();scenery(i);const c=[0xc9b595,0x222a36,0x9fb4c8,0xb9c7b0,0x8796a2][i];sc.background.set(c);sc.fog.color.set(c);sc.fog.near=40;sc.fog.far=140;sky.material.color.set([0xffffff,0x39445c,0xd8e8ff,0xe4e8df,0xc8d1d8][i]);sun.intensity=[1,.45,.8,.9,.72][i];M.ground.color.set([0xffffff,0x77808c,0x8a8f98,0x879080,0x777f82][i])}
 
 const SPAWN=[[35,35],[-35,35],[35,-35],[-35,-35],[0,33],[0,-33],[35,0],[-35,0],[15,22],[-15,-22]];
 function rampY(r,x,z){const u=(x-r.x)*r.dx+(z-r.z)*r.dz;return u<0||u>r.len+.3||Math.abs((x-r.x)*r.dz-(z-r.z)*r.dx)>r.w/2+.1?-1:(r.baseY||0)+r.h*Math.min(1,u/r.len)}
