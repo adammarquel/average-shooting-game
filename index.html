@@ -143,7 +143,7 @@ td,th{padding:3px 14px;text-align:left}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="config.js"></script>
-<script src="net.js?v=20261222-partyav1"></script>
+<script src="net.js?v=20261222-partyav2"></script>
 <script>
 /* Keep Google sign-in independent from the main game script so a game-side
    JavaScript error cannot leave the onboarding button inert. */
@@ -673,12 +673,12 @@ async function ensurePartyMedia(){
     partyVoice=party.voice((peer,stream)=>{
       let audio=partyAudioStreams.get(peer);
       if(!audio){audio=document.createElement('audio');audio.autoplay=true;audio.playsInline=true;$('#partyAudio').appendChild(audio);partyAudioStreams.set(peer,audio)}
-      if(audio.srcObject!==stream)audio.srcObject=stream;
+      const audioStream=new MediaStream(stream.getAudioTracks());if(audio.srcObject!==audioStream)audio.srcObject=audioStream;
       audio.play().catch(()=>{});
       let tile=document.querySelector('[data-party-video="'+peer+'"]');
       if(!tile){tile=document.createElement('div');tile.className='partyVideoTile';tile.dataset.partyVideo=peer;const video=document.createElement('video');video.autoplay=true;video.playsInline=true;video.muted=true;const label=document.createElement('b');label.textContent=party?.peers().find(q=>q.by===peer)?.presence?.pn||'Party member';tile.append(video,label);$('#remotePartyVideos').appendChild(tile)}
-      const video=tile.querySelector('video');if(video.srcObject!==stream)video.srcObject=stream;
-      tile.hidden=!stream.getVideoTracks().some(t=>t.readyState==='live'&&t.enabled);
+      const video=tile.querySelector('video');const videoStream=new MediaStream(stream.getVideoTracks());if(video.srcObject!==videoStream)video.srcObject=videoStream;
+      const updateTile=()=>{tile.hidden=!stream.getVideoTracks().some(t=>t.readyState==='live'&&t.enabled&&!t.muted);};updateTile();stream.addEventListener('addtrack',updateTile);stream.addEventListener('removetrack',updateTile);
       stream.getVideoTracks().forEach(t=>{t.onended=()=>{tile.hidden=true}});
       stream.onremovetrack=()=>{tile.hidden=!stream.getVideoTracks().some(t=>t.readyState==='live'&&t.enabled)};
     },t=>$('#voiceStatus').textContent=t);
