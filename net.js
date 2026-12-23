@@ -260,6 +260,7 @@
   const store = ({ D, db }) => ({
     async searchUsers(term) { const key=String(term||'').trim().toLowerCase().replace(/[^a-z0-9_]/g,'_'); if(!key) return []; const snap=await D.get(D.ref(db,'usernameLookup')); const all=snap.val()||{}; return Object.entries(all).filter(([k,v])=>k.includes(key)||String(v.name||'').toLowerCase().includes(String(term).toLowerCase())).slice(0,20).map(([k,v])=>({id:v.uid,name:v.name,key:k})); },
     sendFriendRequest(to, from, name) { return D.set(D.ref(db,'friendRequests/'+to+'/'+from), {from, name, at:D.serverTimestamp(), status:'pending'}); },
+    cancelFriendRequest(to, from) { return D.remove(D.ref(db,'friendRequests/'+to+'/'+from)); },
     listenRequests(uid, fn) { return D.onValue(D.ref(db,'friendRequests/'+uid), s=>fn(s.val()||{})); },
     async respondFriendRequest(uid, from, accept) {
       const changes = {};
