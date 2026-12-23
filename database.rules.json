@@ -39,6 +39,15 @@
         }
       }
     },
+    "outgoingFriendRequests": {
+      "$from": {
+        ".read": "auth != null && auth.uid === $from",
+        "$to": {
+          ".write": "auth != null && auth.uid === $from",
+          ".validate": "newData.child('to').val() === $to && newData.child('status').val() === 'pending' && newData.child('name').isString()"
+        }
+      }
+    },
     "friends": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
