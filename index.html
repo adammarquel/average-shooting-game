@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Call of Huddy</title>
-<meta name="claude:search" content="Call of Huddy is a browser first-person shooter with compound, warehouse and city maps, soldier customization and killstreaks. Play free-for-all against bots or with other people who have the page open, using a rifle, SMG or marksman rifle, grenades, minimap, kill feed and scoreboard.">
+<title>AVERAGE SHOOTING GAME</title>
+<meta name="claude:search" content="AVERAGE SHOOTING GAME is a browser first-person shooter with compound, warehouse and city maps, soldier customization and killstreaks. Play free-for-all against bots or with other people who have the page open, using a rifle, SMG or marksman rifle, grenades, minimap, kill feed and scoreboard.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Staatliches&display=swap" rel="stylesheet">
 <style>
 :root{--amber:#ffb13d;--ink:#eef0e8;--dark:#141a1f;box-sizing:border-box;color-scheme:dark;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
@@ -102,9 +102,9 @@ td,th{padding:3px 14px;text-align:left}
 <div class="a" id="hp"><span></span><div id="bar"><i></i></div></div>
 <div class="a" id="ammo"></div><div class="a" id="wheel"></div><div class="a" id="board"></div><div id="touchControls" aria-label="Touch game controls"><div id="stickBase"><div id="stickKnob"></div></div><button class="touchBtn" id="fireTouch">FIRE</button><button class="touchBtn" id="meleeTouch">STAB</button><button class="touchBtn" id="jumpTouch">JUMP</button><button class="touchBtn" id="reloadTouch">RELOAD</button><button class="touchBtn" id="nadeTouch">NADE</button><button class="touchBtn" id="adsTouch">AIM</button><button class="touchBtn" id="runTouch">SPRINT</button><button class="touchBtn" id="swapTouch">SWAP</button></div></div>
 <div id="roster" hidden><div id="rlist"></div><button id="rclose">Close (Ctrl)</button></div>
-<div id="onboard"><div class="panel"><h2>Welcome to Call of Huddy</h2><div>Sign in or create an account to save your username, friends and progress.</div><div style="display:flex;gap:8px"><button id="createMode" class="go" type="button">Create account</button><button id="loginMode" type="button">Sign in</button></div><input id="firstUsername" maxlength="14" placeholder="Username (3–14 characters)" autocomplete="nickname"><input id="accountEmail" type="email" placeholder="Email address" autocomplete="email"><input id="accountPassword" type="password" placeholder="Password (at least 6 characters)" autocomplete="new-password"><button id="emailSubmit" class="go" type="button">Create account</button><button id="googleStart" type="button">Continue with Google</button><small>Use an email address you can access. Passwords are handled by Firebase Authentication, not stored by this game.</small><div id="onboardError" role="status"></div></div></div>
+<div id="onboard"><div class="panel"><h2>Welcome to AVERAGE SHOOTING GAME</h2><div>Sign in or create an account to save your username, friends and progress.</div><div style="display:flex;gap:8px"><button id="createMode" class="go" type="button">Create account</button><button id="loginMode" type="button">Sign in</button></div><input id="firstUsername" maxlength="14" placeholder="Username (3–14 characters)" autocomplete="nickname"><input id="accountEmail" type="email" placeholder="Email address" autocomplete="email"><input id="accountPassword" type="password" placeholder="Password (at least 6 characters)" autocomplete="new-password"><button id="emailSubmit" class="go" type="button">Create account</button><button id="googleStart" type="button">Continue with Google</button><small>Use an email address you can access. Passwords are handled by Firebase Authentication, not stored by this game.</small><div id="onboardError" role="status"></div></div></div>
 <div id="menu">
-<header><h1>Call of Huddy</h1><button data-go="play" class="sel">Play</button><button data-go="soldier">Soldier</button><button data-go="armory" id="shopbtn">Armory</button><button data-go="friends">Friends</button><button data-go="settings">Settings</button><button id="accountSwitch" type="button">Switch account</button><button data-go="admin" id="atab" hidden>Admin</button><span id="xp"></span></header>
+<header><h1>AVERAGE SHOOTING GAME</h1><button data-go="play" class="sel">Play</button><button data-go="soldier">Soldier</button><button data-go="armory" id="shopbtn">Armory</button><button data-go="friends">Friends</button><button data-go="settings">Settings</button><button id="accountSwitch" type="button">Switch account</button><button data-go="admin" id="atab" hidden>Admin</button><span id="xp"></span></header>
 <div id="net">Connecting to multiplayer…</div><div id="seasonNote"><strong>FIELD UPDATE 01 · FROSTLINE</strong><small>New Aurora operator, two earnable cosmetic finishes, and extra city-street details. Your saved progress and existing loadout stay intact.</small></div><button id="resume" class="go" hidden>Return to online match</button>
 <button id="deploy" hidden>Party match ready: deploy</button>
 <div id="players" style="max-width:620px"></div>
@@ -252,13 +252,13 @@ td,th{padding:3px 14px;text-align:left}
   window.addEventListener('error',function(ev){
     const status=document.getElementById('net');
     if(status)status.textContent='Game startup error: '+(ev.message||'Unknown JavaScript error')+'. Refresh the page; if it repeats, send this message.';
-    console.error('Call Of Huddy startup error:',ev.error||ev.message);
+    console.error('AVERAGE SHOOTING GAME startup error:',ev.error||ev.message);
   });
   window.addEventListener('unhandledrejection',function(ev){
     const status=document.getElementById('net');
     const reason=ev.reason;
     if(status)status.textContent='Game startup task failed: '+(reason&&reason.message?reason.message:String(reason||'Unknown error'));
-    console.error('Call Of Huddy startup task failed:',reason);
+    console.error('AVERAGE SHOOTING GAME startup task failed:',reason);
   });
   if(!window.THREE){
     try{await loadThree('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js')}
@@ -868,7 +868,7 @@ cam.position.set(me.p.x,me.p.y+(me.dead?.4:keys.KeyC?1.05:1.65)+(moving&&!ads?Ma
 cam.fov+=((ads?gun.fov:run?82:75)-cam.fov)*Math.min(1,dt*14);cam.updateProjectionMatrix();
 animateView(dt);
 if(cool<gun.rate-.04)flash.visible=false;$('#hit').style.opacity=Math.max(0,$('#hit').style.opacity-dt*5);
-hud();ren.render(sc,cam)}catch(error){const message=String(error&&error.message||error||'Unknown frame error');if(message!==lastFrameError||performance.now()-lastFrameErrorAt>10000){lastFrameError=message;lastFrameErrorAt=performance.now();console.error('Call Of Huddy recovered from a frame error:',error);const status=document.getElementById('net');if(status)status.textContent='Recovered from a temporary game error: '+message+'. The game loop is still running.';}try{if(ren&&sc&&cam)ren.render(sc,cam)}catch(renderError){console.error('Renderer recovery attempt failed:',renderError)}}finally{requestAnimationFrame(tick)}}
+hud();ren.render(sc,cam)}catch(error){const message=String(error&&error.message||error||'Unknown frame error');if(message!==lastFrameError||performance.now()-lastFrameErrorAt>10000){lastFrameError=message;lastFrameErrorAt=performance.now();console.error('AVERAGE SHOOTING GAME recovered from a frame error:',error);const status=document.getElementById('net');if(status)status.textContent='Recovered from a temporary game error: '+message+'. The game loop is still running.';}try{if(ren&&sc&&cam)ren.render(sc,cam)}catch(renderError){console.error('Renderer recovery attempt failed:',renderError)}}finally{requestAnimationFrame(tick)}}
 requestAnimationFrame(tick);
 })();
 </script></body></html>
