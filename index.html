@@ -187,6 +187,23 @@ html,body{background:#070b10}
 .loadoutEditor label{display:flex;flex-direction:column;align-items:stretch;gap:7px;flex:1;min-width:160px;font:11px Arial,sans-serif;letter-spacing:.1em;color:#b5c0c7}
 .loadoutEditor input,.loadoutEditor select{max-width:none;width:100%;box-sizing:border-box;font:15px Arial,sans-serif}
 .loadoutEditor>small{width:100%;font:12px Arial,sans-serif;color:#aab7bf}
+.loadoutExtras,.seasonRewardsPanel{margin-top:14px;padding:16px;background:linear-gradient(145deg,#111b22,#0a1015);border:1px solid #ffffff20}
+.loadoutExtras h3{margin:18px 0 8px;color:#f0b44e;font:16px 'Black Ops One',Impact,sans-serif}
+.buildGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.buildOption{display:flex;min-width:0;flex-direction:column;gap:7px;padding:10px;background:#1b272e;border:1px solid #ffffff1c;color:#dce3e7}
+.buildOption span{font:11px Arial,sans-serif;color:#aab7bf}
+.buildOption select{width:100%;max-width:none;box-sizing:border-box;font:13px Arial,sans-serif}
+.buildReadout,.buildHint{display:block;margin:10px 0 0;padding:9px;background:#080e12;color:#aebbc3;font:12px/1.5 Arial,sans-serif}
+.seasonRewardsPanel{padding:14px}.seasonRewardsHeading{display:flex;flex-direction:column;gap:5px;color:#f0b44e;font:13px Arial,sans-serif}
+.seasonRewardsHeading small{color:#aab7bf;font-size:11px}
+.seasonRewards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.seasonReward{min-width:0;padding:10px 8px;background:#1b272e;border:1px solid #ffffff20}
+.seasonReward b{display:block;color:#f0b44e;font:12px Arial,sans-serif}.seasonReward small{display:block;min-height:34px;margin:6px 0;color:#b8c3c9;font:11px/1.35 Arial,sans-serif}
+.seasonReward button{width:100%;max-width:none;padding:8px 4px;font-size:11px}
+.prestigeRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff20}
+.prestigeRow small{color:#b8c3c9;font:12px Arial,sans-serif}
+@media(max-width:760px){.buildGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.seasonRewards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:430px){.buildGrid,.seasonRewards{grid-template-columns:1fr}.prestigeRow{flex-direction:column;align-items:stretch}}
 @media(max-width:760px){.opsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.opsCard{min-height:120px;padding:11px}.opsCard strong{font-size:17px}.classSlots{grid-template-columns:1fr}}
 @media(max-width:430px){.opsGrid{grid-template-columns:1fr}.opsCard{min-height:88px}.opsCard strong{margin:7px 0 4px}}
 
@@ -227,12 +244,12 @@ html,body{background:#070b10}
 <button class="opsCard"><span class="opsTag soon">IN DEVELOPMENT</span><strong>ZOMBIES</strong><small>Round-based co-op survival operations</small></button>
 <button class="opsCard"><span class="opsTag soon">IN DEVELOPMENT</span><strong>EXTRACTION</strong><small>Objective-based squad extraction mode</small></button>
 </div>
-<div class="seasonProgress"><div><b>SEASON 01 · FROSTLINE</b><span id="seasonRank">RANK 1</span></div><div class="seasonTrack"><i id="seasonFill"></i></div><small id="seasonXp">0 / 1,000 XP to next rank</small></div>
+<div class="seasonProgress"><div><b>SEASON 01 · FROSTLINE</b><span id="seasonRank">RANK 1</span></div><div class="seasonTrack"><i id="seasonFill"></i></div><small id="seasonXp">0 / 1,000 XP to next rank</small></div><div class="seasonRewardsPanel"><div class="seasonRewardsHeading"><b>FREE SEASON REWARD TRACK</b><small>Earn XP in matches. Claim each unlocked reward once.</small></div><div id="seasonRewards" class="seasonRewards"></div><div class="prestigeRow"><small id="prestigeNote">Reach Rank 55 to unlock Prestige.</small><button id="prestigeBtn" class="go" hidden>ENTER PRESTIGE</button></div></div><p id="seasonStatus" class="buildHint" aria-live="polite"></p>
 </section>
 <section data-tab="loadouts">
 <h2>WEAPON LOADOUTS</h2><p class="opsIntro">Choose a class and equip weapons you have unlocked in the Armory. Your active primary weapon is used in matches.</p>
 <div id="classSlots" class="classSlots"></div>
-<div class="loadoutEditor"><label>CLASS NAME <input id="className" maxlength="18" placeholder="Custom class"></label><label>PRIMARY WEAPON <select id="classWeapon"></select></label><button id="saveClass" class="go">SAVE LOADOUT</button><small id="loadoutStatus">Three saved class slots are available.</small></div>
+<div class="loadoutEditor"><label>CLASS NAME <input id="className" maxlength="18" placeholder="Custom class"></label><label>PRIMARY WEAPON <select id="classWeapon"></select></label><button id="saveClass" class="go">SAVE LOADOUT</button><small id="loadoutStatus">Three saved class slots are available.</small></div><div class="loadoutExtras"><h3>GUNSMITH · WEAPON ATTACHMENTS</h3><p class="opsIntro">Tune your active weapon. Attachments change handling, sight picture, magazine, or recoil.</p><div id="attachmentGrid" class="buildGrid"></div><p id="weaponStats" class="buildReadout"></p><h3>PERK PACKAGE · THREE SLOTS</h3><div id="perkGrid" class="buildGrid"></div><h3>SCORESTREAK SETUP · 3 / 5 / 7 KILLS</h3><div id="streakGrid" class="buildGrid"></div><small class="buildHint">Your package is saved separately for each class.</small></div>
 </section>
 <section data-tab="soldier"><h2>Choose your operator</h2><div id="characters" class="characterGrid"></div><h2>Appearance</h2><div id="looks" style="display:flex;flex-direction:column;gap:8px"></div></section>
 <section data-tab="armory"><div id="shop"></div></section>
@@ -395,17 +412,18 @@ const MELEE=[{n:'Combat knife',info:'Quick slash',price:0,dmg:80,reach:2.3,cd:.6
 const SKINS=[['Factory',0x23282c,0x5a4a34,0],['Desert',0x9a7f55,0x6e5838,300],['Forest',0x3f5232,0x27301f,600],['Arctic',0xd5dde0,0x6d7b84,1200],['Crimson',0x7a1f22,0x1c1c1e,2500],['Gold',0xd9a62e,0x2a2118,6000],['Frostline',0x8fb8c8,0x263d50,8000],['Signal',0x246c70,0xe0a34a,10000]].map(([n,body,acc,price])=>({n,body,acc,price,info:'Skin for gun and melee'}));
 const LISTS={gun:['Guns',GUNS],melee:['Melee',MELEE],skin:['Skins',SKINS]};
 const CHARACTERS=[{id:'man',name:'Man',role:'Standard operator',price:0,color:0x4d5a3c,accent:0x7a6a48,mark:'◈'},{id:'woman',name:'Woman',role:'Standard operator',price:0,color:0x34465e,accent:0x8a6b55,mark:'◆'},{id:'scout',name:'Scout',role:'Recon specialist',price:1200,color:0x536b48,accent:0xc5a66b,mark:'⌁'},{id:'heavy',name:'Heavy',role:'Armored specialist',price:2200,color:0x353b43,accent:0xb58b43,mark:'⬟'},{id:'pilot',name:'Pilot',role:'Flight crew',price:3200,color:0x5b4636,accent:0xd2b46c,mark:'✦'},{id:'cyber',name:'Cyber',role:'Neon tech operator',price:5000,color:0x263d49,accent:0x25c7d9,mark:'⌬'},{id:'ranger',name:'Ranger',role:'Field specialist',price:4200,color:0x4d4936,accent:0x9b9a68,mark:'✚'},{id:'aurora',name:'Aurora',role:'Winter field specialist',price:7000,color:0x4c687a,accent:0xb6d9e8,mark:'✧'}];
-let save={xp:0,bal:0,gun:0,melee:0,skin:0,character:'man',ownedCharacters:['man','woman'],own:['gun0','melee0','skin0'],classes:[0,0,0],activeClass:0};
+let save={xp:0,bal:0,gun:0,melee:0,skin:0,character:'man',ownedCharacters:['man','woman'],own:['gun0','melee0','skin0'],classes:[0,0,0],activeClass:0,classBuilds:[],prestige:0,seasonClaims:[]};
 try{Object.assign(save,JSON.parse(localStorage.getItem('cl-save'))||{})}catch(e){}
 if(!Number.isFinite(save.controllerSensitivity))save.controllerSensitivity=100;
 var db,uid,profiles=null,myAdds=[],outgoingRequests={},outgoingMigrationDone=false,sent='',writing=false,profileReady=false,profileHydrated=false;
-function keep(){try{localStorage.setItem('cl-save',JSON.stringify(save))}catch(e){}$('#xp').textContent='Level '+(1+(save.xp/1000|0))+', '+save.xp+' XP earned, '+save.bal+' XP to spend';pushProfile()}
-function hydrateProfile(p){if(!p||typeof p!=='object')return;for(const k of ['xp','bal','gun','melee','skin','character','look','own','ownedCharacters','controllerSensitivity','classes','activeClass','classNames'])if(p[k]!==undefined)save[k]=p[k];if(!Array.isArray(save.own))save.own=['gun0','melee0','skin0'];if(!Array.isArray(save.ownedCharacters))save.ownedCharacters=['man','woman'];if(!Number.isFinite(save.xp))save.xp=0;if(!Number.isFinite(save.bal))save.bal=0;if(!Number.isFinite(save.controllerSensitivity))save.controllerSensitivity=100;if(p.adds)myAdds=[...p.adds];}
-async function pushProfile(){if(!db||!uid||!profiles||!profileReady||!save.name||writing)return;const doc={...(profiles[uid]||{}),name:save.name,look:save.look||[0,0,0,0],gun:save.gun,melee:save.melee,skin:save.skin,character:save.character||'man',xp:save.xp,bal:save.bal,own:save.own||['gun0','melee0','skin0'],ownedCharacters:save.ownedCharacters||['man','woman'],controllerSensitivity:save.controllerSensitivity||100,classes:save.classes||[save.gun,save.gun,save.gun],activeClass:save.activeClass||0,classNames:save.classNames||['RIFLEMAN','BREACHER','OVERWATCH'],adds:myAdds},j=JSON.stringify(doc);if(j===sent)return;writing=true;try{await db.doc('profiles/'+uid).set(doc);sent=j;profiles[uid]=doc}catch(e){$('#fnote').textContent='Your profile couldn’t be saved. Check your account connection and try again.';writing=false;return}writing=false;pushProfile()}
+function currentLevel(){return Math.min(55,1+Math.floor(Math.max(0,Number(save.xp)||0)/1000))}
+function keep(){try{localStorage.setItem('cl-save',JSON.stringify(save))}catch(e){}$('#xp').textContent=(save.prestige?'Prestige '+save.prestige+' · ':'')+'Level '+currentLevel()+', '+save.xp+' XP earned, '+save.bal+' XP to spend';pushProfile()}
+function hydrateProfile(p){if(!p||typeof p!=='object')return;for(const k of ['xp','bal','gun','melee','skin','character','look','own','ownedCharacters','controllerSensitivity','classes','activeClass','classNames','classBuilds','prestige','seasonClaims'])if(p[k]!==undefined)save[k]=p[k];if(!Array.isArray(save.own))save.own=['gun0','melee0','skin0'];if(!Array.isArray(save.ownedCharacters))save.ownedCharacters=['man','woman'];if(!Array.isArray(save.classBuilds))save.classBuilds=[];if(!Array.isArray(save.seasonClaims))save.seasonClaims=[];if(!Number.isFinite(save.prestige))save.prestige=0;if(!Number.isFinite(save.xp))save.xp=0;if(!Number.isFinite(save.bal))save.bal=0;if(!Number.isFinite(save.controllerSensitivity))save.controllerSensitivity=100;if(p.adds)myAdds=[...p.adds];}
+async function pushProfile(){if(!db||!uid||!profiles||!profileReady||!save.name||writing)return;const doc={...(profiles[uid]||{}),name:save.name,look:save.look||[0,0,0,0],gun:save.gun,melee:save.melee,skin:save.skin,character:save.character||'man',xp:save.xp,bal:save.bal,own:save.own||['gun0','melee0','skin0'],ownedCharacters:save.ownedCharacters||['man','woman'],controllerSensitivity:save.controllerSensitivity||100,classes:save.classes||[save.gun,save.gun,save.gun],activeClass:save.activeClass||0,classNames:save.classNames||['RIFLEMAN','BREACHER','OVERWATCH'],classBuilds:save.classBuilds||[],prestige:save.prestige||0,seasonClaims:save.seasonClaims||[],adds:myAdds},j=JSON.stringify(doc);if(j===sent)return;writing=true;try{await db.doc('profiles/'+uid).set(doc);sent=j;profiles[uid]=doc}catch(e){$('#fnote').textContent='Your profile couldn’t be saved. Check your account connection and try again.';writing=false;return}writing=false;pushProfile()}
 function award(n,why){save.xp+=n;save.bal+=n;keep();feed('+'+n+' XP '+why);if(why=='kill')streak()}
 let arena=0,radar=0,strikes=0,slide=0,lastKill=-9,sayId=0;
 function banner(t){say(t);clearTimeout(sayId);sayId=setTimeout(()=>{if(!over&&!me.dead)say('')},2500)}
-function streak(){const n=++me.streak;snd(880,.2,.2,0);let t=clock-lastKill<4?'Multi kill!':n>1?n+' kill streak':'Enemy down';lastKill=clock;if(n==3){radar=clock+25;t='Radar online'}if(n==5){strikes++;t='Airstrike ready. Aim and press F'}if(n==7){me.hp=250;t='Juggernaut armor!'}banner(t)}
+function streak(){const n=++me.streak,chosen=activeBuild().streaks||[];snd(880,.2,.2,0);let t=clock-lastKill<4?'Multi kill!':n>1?n+' kill streak':'Enemy down';lastKill=clock;const slot=n===3?0:n===5?1:n===7?2:-1;if(slot>=0){const id=chosen[slot];if(id==='uav'){radar=clock+25;t='UAV online · enemy positions revealed'}else if(id==='airstrike'){strikes++;t='Precision strike ready · press F'}else if(id==='armor'){me.hp=Math.max(me.hp,250);t='Juggernaut armor active'}else if(id==='resupply'){res=Math.min(gun.res*3,res+Math.round(gun.mag*1.5));mag=Math.min(gun.mag,mag+Math.ceil(gun.mag*.25));nades=Math.min(4,nades+1);t='Resupply crate · ammunition restored'}}banner(t)}
 function airstrike(){if(!strikes||me.dead||over)return;strikes--;sc.updateMatrixWorld();ray.set(cam.position,V(0,0,-1).applyQuaternion(cam.quaternion));const at=ray.intersectObjects(solid)[0]?.point||me.p;for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.9,8),new THREE.MeshBasicMaterial({color:0x222222}));m.position.set(at.x+R(-6,6),25,at.z+R(-6,6));sc.add(m);nadeList.push({m,v:V(0,-8,0),t:1.5+i*.18})}banner('Airstrike incoming. Stand clear!')}
 function named(){const n=save.name||$('#name').value.trim()||'Recruit';save.name=n;$('#name').value=n;keep();return true}
 function characterShop(){const el=$('#characters');if(!el)return;el.replaceChildren();for(const c of CHARACTERS){const owned=(save.ownedCharacters||['man','woman']).includes(c.id),active=(save.character||'man')===c.id,b=el.appendChild(document.createElement('button'));b.className='characterCard'+(active?' equipped':'');b.innerHTML='<span class=\"portrait\">'+c.mark+'</span><strong>'+c.name+'</strong><small>'+c.role+'</small><small>'+(active?'EQUIPPED':owned?'Owned · Select':('Unlock · '+c.price+' XP'))+'</small>';b.disabled=!owned&&save.bal<c.price;b.onclick=()=>{if(!owned){save.bal-=c.price;save.ownedCharacters=[...(save.ownedCharacters||['man','woman']),c.id]}save.character=c.id;keep();characterShop();dress()}}}
@@ -692,7 +710,7 @@ const flashLight=new THREE.PointLight(0xffb060,0,9);cam.add(flashLight);flashLig
 const holes=[],holeGeo=new THREE.CircleGeometry(.05,8),holeMat=new THREE.MeshBasicMaterial({color:0x15100c,polygonOffset:true,polygonOffsetFactor:-2});
 function hole(h){const m=new THREE.Mesh(holeGeo,holeMat),n=h.face.normal.clone().transformDirection(h.object.matrixWorld);m.position.copy(h.point).addScaledVector(n,.006);m.lookAt(m.position.clone().add(n));sc.add(m);holes.push(m);if(holes.length>60)sc.remove(holes.shift())}
 let swing=0,round=0,code='',lobby=null,paid=false,step=0;
-function equip(){gun=GUNS[save.gun];ammo={};held='gun';viewGun();if(mode){mag=gun.mag;res=gun.res;reload=0}}
+function equip(){gun=buildGun(GUNS[save.gun]||GUNS[0],activeBuild());ammo={};held='gun';viewGun();if(mode){mag=gun.mag;res=gun.res;reload=0}}
 const me={p:V(35,0,35),vy:0,yaw:.8,pitch:0,hp:100,k:0,d:0,name:'',dead:0,hurtAt:0};
 let gun,mag,res,nades,cool=0,reload=0,ads=false,fire=false,run=false,mode='',time=600,over=false,bots=[],bloom=0;
 const keys={},keyboardKeys={},peers=new Map(),net={seq:0,hits:[],shots:0,kb:null};let room=null,clock=0;
@@ -700,9 +718,9 @@ function feed(t){const d=document.createElement('div');d.textContent=t;$('#feed'
 function say(t){$('#msg').textContent=t}
 function spawnPoint(){const foes=[...bots.filter(b=>!b.dead).map(b=>b.p),...[...peers.values()].map(o=>o.g.position)];const clear=SPAWN.filter(s=>!blocked(s[0],s[1],0,.85,1.8));const pool=clear.length?clear:SPAWN;const near=s=>Math.min(99,...foes.map(f=>Math.hypot(f.x-s[0],f.z-s[1])))+R(0,12);return pool.map(s=>[near(s),s]).sort((a,b)=>b[0]-a[0])[0][1]}
 function respawn(){const [x,z]=spawnPoint();me.p.set(x,0,z);me.yaw=Math.atan2(x,z);me.pitch=0;me.hp=100;ammo={};held='gun';me.streak=0;me.dead=0;me.vy=0;mag=gun.mag;res=gun.res;nades=2;reload=0;say('')}
-function hurt(dmg,by){if(me.dead||over)return;me.hp-=dmg;me.hurtAt=clock;snd(160,.15,.25,0);if(me.hp<=0){me.hp=0;me.dead=3;me.d++;fire=ads=false;let who='your own grenade';if(by&&by.bot){by.bot.k++;who=by.bot.name}else if(by&&by.peer){who=peers.get(by.peer)?.name||'an enemy';net.kb={by:by.peer,n:me.d}}feed(who+' eliminated '+me.name);say('Eliminated by '+who)}}
+function hurt(dmg,by){if(me.dead||over)return;if(!by&&activeBuild().perks.includes('blastpad'))dmg*=.78;me.hp-=dmg;me.hurtAt=clock;snd(160,.15,.25,0);if(me.hp<=0){me.hp=0;me.dead=3;me.d++;fire=ads=false;let who='your own grenade';if(by&&by.bot){by.bot.k++;who=by.bot.name}else if(by&&by.peer){who=peers.get(by.peer)?.name||'an enemy';net.kb={by:by.peer,n:me.d}}feed(who+' eliminated '+me.name);say('Eliminated by '+who)}}
 function damage(t,dmg,head){if(head)dmg*=2;$('#hit').style.opacity=1;$('#hit').style.color=head?'#ff5540':'#fff';snd(1400,.05,.2,0);
-if(t.bot){const b=t.bot;if(b.dead)return;b.hp-=dmg;b.target=me;if(b.hp<=0){b.dead=4;b.d++;me.k++;award(head?150:100,'kill');feed(me.name+' eliminated '+b.name+(head?' (headshot)':''))}}
+if(t.bot){const b=t.bot;if(b.dead)return;b.hp-=dmg;b.target=me;if(b.hp<=0){b.dead=4;b.d++;me.k++;if(activeBuild().perks.includes('scavenger'))res=Math.min(gun.res*3,res+Math.max(6,Math.round(gun.mag*.35)));award(head?150:100,'kill');feed(me.name+' eliminated '+b.name+(head?' (headshot)':''))}}
 else{net.hits.push([++net.seq,t.peer,Math.round(dmg)]);net.hits=net.hits.slice(-12)}}
 const ray=new THREE.Raycaster();
 function targets(){return [...bots.filter(b=>!b.dead).map(b=>b.g),...[...peers.values()].filter(o=>o.g.visible).map(o=>o.g)]}
@@ -715,7 +733,7 @@ if(h){const u=h.object.userData;if(u.g){puff(end,0x8a1c14,.09);const t=struck.ge
 for(const [g,[n,head]] of struck)damage(g.userData,n,head);flashLight.intensity=3;
 const shell=new THREE.Mesh(new THREE.BoxGeometry(.015,.015,.045),new THREE.MeshBasicMaterial({color:0xc9a040}));shell.position.copy(vm.localToWorld(V(.06,.03,0)));sc.add(shell);fx.push({o:shell,t:.5,v:V(2,1.5,0).applyQuaternion(cam.quaternion)});
 me.pitch+=gun.rec*(ads?.6:1);me.yaw+=R(-gun.rec,gun.rec)*.4;vm.position.z+=.06;flash.visible=true;flash.rotation.z=R(0,3);kick=1;snd(gun.dmg>50?900:2200,gun.dmg>50?.35:.16,.45)}
-function startReload(){if(held=='gun'&&reload<=0&&mag<gun.mag&&res>0&&!me.dead){reload=gun.rl;snd(600,.12,.2)}}
+function startReload(){if(held=='gun'&&reload<=0&&mag<gun.mag&&res>0&&!me.dead){reload=gun.rl*(activeBuild().perks.includes('quickhands') ? .78 : 1);snd(600,.12,.2)}}
 const nadeList=[];
 function melee(){const w=MELEE[save.melee];if(swing>0||me.dead||over)return;swing=w.cd;reload=0;snd(3000,.12,.2);sc.updateMatrixWorld();ray.set(cam.position,V(0,0,-1).applyQuaternion(cam.quaternion));const h=ray.intersectObjects([...solid,...targets().flatMap(g=>g.children)],true)[0];if(h&&h.distance<w.reach&&h.object.userData.g){puff(h.point,0x8a1c14,.12);damage(h.object.userData.g.userData,w.dmg)}}
 function throwNade(){if(!nades||me.dead)return;nades--;toss=1;const m=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshLambertMaterial({color:0x34402a}));m.position.copy(cam.position);sc.add(m);nadeList.push({m,v:V(0,0,-17).applyQuaternion(cam.quaternion).add(V(0,3,0)),t:2.2})}
@@ -995,10 +1013,10 @@ if(me.dead){if((me.dead-=dt)<=0)respawn()}else{
 if(reload>0&&(reload-=dt)<=0){const n=Math.min(gun.mag-mag,res);mag+=n;res-=n}
 if(fire&&gun.auto&&held=='gun')shoot();
 const f=(keys.KeyW|0)-(keys.KeyS|0),r=(keys.KeyD|0)-(keys.KeyA|0),crouch=keys.KeyC;run=(keys.ShiftLeft||keys.ShiftRight)&&f>0&&!ads&&!crouch;
-const sp=((slide-=dt)>0?11:crouch?2.3:run?7.5:ads?2.8:4.8)*dt/(Math.hypot(f,r)||1),sn=Math.sin(me.yaw),cs=Math.cos(me.yaw);move(me.p,(-sn*f+cs*r)*sp,(-cs*f-sn*r)*sp);moving=!!(f||r)&&me.vy==0;if(f||r){bob+=dt*(run?14:9);if((step-=dt)<=0&&me.vy==0){step=run?.28:.42;snd(350,.08,crouch?.05:.2)}}
+const sp=((slide-=dt)>0?11:crouch?2.3:run?7.5:ads?2.8:4.8)*(activeBuild().perks.includes('lightweight')?1.12:1)*dt/(Math.hypot(f,r)||1),sn=Math.sin(me.yaw),cs=Math.cos(me.yaw);move(me.p,(-sn*f+cs*r)*sp,(-cs*f-sn*r)*sp);moving=!!(f||r)&&me.vy==0;if(f||r){bob+=dt*(run?14:9);if((step-=dt)<=0&&me.vy==0){step=run?.28:.42;snd(350,.08,crouch?.05:.2)}}
 me.yaw+=((keys.ArrowLeft|0)-(keys.ArrowRight|0))*2*dt;
 const fl=floor(me.p.x,me.p.z,me.p.y);if(adminFlying){const vertical=((keys.Space?1:0)-(keys.ShiftLeft?1:0));me.p.y=Math.max(1,Math.min(80,me.p.y+vertical*adminFlySpeed*dt));me.vy=0}else{if(keys.Space&&me.p.y<=fl+.01)me.vy=6.2;me.vy-=17*dt;me.p.y+=me.vy*dt;if(me.p.y<=fl+(me.vy<0?.2:0)){me.p.y=fl;me.vy=0}}
-if(clock-me.hurtAt>4)me.hp=Math.max(me.hp,Math.min(100,me.hp+30*dt))}
+const medic=activeBuild().perks.includes('medic');if(clock-me.hurtAt>(medic?2.5:4))me.hp=Math.max(me.hp,Math.min(100,me.hp+(medic?45:30)*dt))}
 if(mode=='solo'){bots.forEach(b=>botTick(b,dt));time-=dt}
 for(let i=nadeList.length;i--;){const n=nadeList[i],p=n.m.position;n.v.y-=15*dt;const x=p.x+n.v.x*dt,z=p.z+n.v.z*dt;if(blocked(x,z,p.y,.1,.1)){n.v.x*=-.5;n.v.z*=-.5}else{p.x=x;p.z=z}p.y+=n.v.y*dt;const fl=floor(p.x,p.z,p.y)+.12;if(p.y<fl){p.y=fl;n.v.y*=-.4;n.v.x*=.7;n.v.z*=.7}if((n.t-=dt)<=0){sc.remove(n.m);nadeList.splice(i,1);boom(p)}}
 const top=scores()[0];if(!over&&(top.k>=25||(mode=='solo'&&time<=0))){over=true;if(mode=='online'&&top.me&&!paid){paid=true;award(500,'match win')}say(top.n+' wins. Press Esc, then Play again.')}}
@@ -1023,6 +1041,127 @@ if(cmd==='/announce'){const msg=a.slice(1).join(' ').slice(0,80);if(!msg){adminC
 if(cmd==='/nuke'){if(adminNukeBusy)return;adminNukeBusy=true;adminFlying=true;fire=ads=false;const scene=document.getElementById('bunkerScene'),status=document.getElementById('bunkerStatus');if(scene)scene.classList.add('show');adminChatLine('Shelter sealed. Map-wide simulation starting…');setTimeout(()=>{if(mode==='solo'){for(const b of bots){if(!b.dead){b.dead=7;b.hp=0;b.d++;me.k++}}}for(const o of peers.values())if(o.g)o.g.visible=false;for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(R(.5,2.4),10,8),new THREE.MeshBasicMaterial({color:i%2?0xffb13d:0xe8e4d5,transparent:true,opacity:.8}));m.position.set(R(-B,B),R(8,24),R(-B,B));sc.add(m);fx.push({o:m,t:1.8,grow:true})}if(status)status.textContent='Simulation complete. Other combatants are out of this round.';banner('ADMIN EVENT: MAP RESET');adminChatLine('Event complete. You were protected in the shelter.');setTimeout(()=>{if(scene)scene.classList.remove('show');adminNukeBusy=false;for(const o of peers.values())if(o.g)o.g.visible=true},4200)},2800);return}
 adminChatLine('Unknown command. Type /help.')}
 document.getElementById('adminChatForm')?.addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('adminChatInput'),v=input.value;input.value='';if(v.trim()){adminChatLine('> '+v);runAdminCommand(v)}adminChatOpen=false;adminChatVisibility();input.blur();lock()});
+
+const BUILD_OPTIONS={
+ attachments:{
+  optic:[{id:'iron',name:'Iron Sights',desc:'Original sight picture'},{id:'reflex',name:'Reflex Sight',desc:'Clearer aiming'},{id:'holo',name:'Holographic Sight',desc:'Balanced optic'},{id:'threeX',name:'3x Combat Optic',desc:'Tighter zoom'}],
+  muzzle:[{id:'none',name:'Standard Muzzle',desc:'Default'},{id:'comp',name:'Compensator',desc:'Less recoil'},{id:'suppressor',name:'Suppressor',desc:'Slight damage tradeoff'}],
+  underbarrel:[{id:'none',name:'No Underbarrel',desc:'Default'},{id:'vertical',name:'Vertical Grip',desc:'Less recoil and spread'},{id:'angled',name:'Angled Grip',desc:'Smoother aim'}],
+  magazine:[{id:'standard',name:'Standard Magazine',desc:'Default'},{id:'extended',name:'Extended Magazine',desc:'More rounds'},{id:'fast',name:'Fast Magazine',desc:'Faster reload'}]
+ },
+ perks:[{id:'quickhands',name:'Quick Hands',desc:'Faster reload'},{id:'scavenger',name:'Scavenger',desc:'Ammo on eliminations'},{id:'lightweight',name:'Lightweight',desc:'Faster movement'},{id:'blastpad',name:'Blast Padding',desc:'Less explosive damage'},{id:'medic',name:'Field Medic',desc:'Faster regeneration'},{id:'steadyaim',name:'Steady Aim',desc:'Lower spread and recoil'}],
+ streaks:[{id:'uav',name:'UAV Sweep',desc:'3 kills: radar reveal'},{id:'airstrike',name:'Precision Strike',desc:'5 kills: press F'},{id:'armor',name:'Juggernaut',desc:'7 kills: bonus health'},{id:'resupply',name:'Resupply Crate',desc:'Ammo and grenade refill'}]
+};
+const SEASON_REWARDS=[
+ {key:'r2',level:2,title:'Field Credits',desc:'500 Armory credits',kind:'credits'},
+ {key:'r5',level:5,title:'Forest Finish',desc:'Weapon finish',kind:'skin',item:2},
+ {key:'r10',level:10,title:'Frostline Finish',desc:'Weapon finish',kind:'skin',item:6},
+ {key:'r15',level:15,title:'Ranger Operator',desc:'Operator unlock',kind:'character',item:'ranger'},
+ {key:'r20',level:20,title:'Signal Finish',desc:'Weapon finish',kind:'skin',item:7}
+];
+function cleanBuildChoices(a,d,o){const valid=o.map(x=>x.id),out=[];for(let i=0;i<3;i++){let v=Array.isArray(a)?a[i]:null;if(!valid.includes(v)||out.includes(v))v=d[i];if(out.includes(v))v=valid.find(x=>!out.includes(x));out.push(v)}return out}
+function activeBuild(){
+ if(!Array.isArray(save.classBuilds))save.classBuilds=[];
+ let b=save.classBuilds[save.activeClass];if(!b||typeof b!=='object'||Array.isArray(b))b={};
+ if(!b.attachments)b.attachments={};
+ for(const [k,o] of Object.entries(BUILD_OPTIONS.attachments))if(!o.some(x=>x.id===b.attachments[k]))b.attachments[k]=o[0].id;
+ b.perks=cleanBuildChoices(b.perks,['quickhands','lightweight','scavenger'],BUILD_OPTIONS.perks);
+ b.streaks=cleanBuildChoices(b.streaks,['uav','airstrike','armor'],BUILD_OPTIONS.streaks);
+ save.classBuilds[save.activeClass]=b;return b;
+}
+function buildGun(base,b){
+ const g={...base},a=b.attachments;
+ if(a.optic==='reflex')g.fov=Math.max(38,g.fov*.83);
+ if(a.optic==='holo')g.fov=Math.max(32,g.fov*.74);
+ if(a.optic==='threeX')g.fov=Math.max(18,g.fov*.58);
+ if(a.muzzle==='comp')g.rec*=.76;
+ if(a.muzzle==='suppressor'){g.rec*=.9;g.dmg*=.96}
+ if(a.underbarrel==='vertical'){g.rec*=.82;g.spread*=.9}
+ if(a.underbarrel==='angled'){g.rec*=.9;g.spread*=.94}
+ if(a.magazine==='extended'){g.mag=Math.round(g.mag*1.5);g.res=Math.round(g.res*1.2)}
+ if(a.magazine==='fast')g.rl*=.78;
+ if(b.perks.includes('steadyaim')){g.spread*=.88;g.rec*=.9}
+ return g;
+}
+function renderBuildSelect(tid,key,items,value,fn){
+ const target=document.getElementById(tid);if(!target)return;
+ const label=document.createElement('label');label.className='buildOption';
+ const span=document.createElement('span');span.textContent=key.toUpperCase();label.appendChild(span);
+ const select=document.createElement('select');
+ for(const item of items){const o=document.createElement('option');o.value=item.id;o.textContent=item.name+' · '+item.desc;select.appendChild(o)}
+ select.value=value;select.onchange=()=>fn(select.value);label.appendChild(select);target.appendChild(label);
+}
+function saveBuildChoice(group,key,value){
+ const b=activeBuild();if(group==='attachments')b.attachments[key]=value;else b[group][key]=value;
+ keep();renderLoadouts();equip();
+}
+function claimSeasonReward(key){
+ const r=SEASON_REWARDS.find(x=>x.key===key);if(!r)return;
+ if(!Array.isArray(save.seasonClaims))save.seasonClaims=[];
+ if(save.seasonClaims.includes(key)||currentLevel()<r.level)return;
+ if(r.kind==='credits')save.bal+=500;
+ if(r.kind==='skin'){if(!Array.isArray(save.own))save.own=[];if(!save.own.includes('skin'+r.item))save.own.push('skin'+r.item)}
+ if(r.kind==='character'){if(!Array.isArray(save.ownedCharacters))save.ownedCharacters=['man','woman'];if(!save.ownedCharacters.includes(r.item))save.ownedCharacters.push(r.item)}
+ save.seasonClaims.push(key);keep();renderOperations();document.getElementById('seasonStatus').textContent=r.title+' claimed and saved.';
+}
+function renderOperationsPlus(){
+ const level=currentLevel(),within=(save.xp||0)%1000;
+ const rank=document.getElementById('seasonRank'),fill=document.getElementById('seasonFill'),xp=document.getElementById('seasonXp');
+ if(rank)rank.textContent=(save.prestige?'P'+save.prestige+' · ':'')+'RANK '+level;
+ if(fill)fill.style.width=(level>=55?100:within/10)+'%';
+ if(xp)xp.textContent=level>=55?'MAX RANK · Prestige available':within.toLocaleString()+' / 1,000 XP to next rank';
+ const rewards=document.getElementById('seasonRewards');
+ if(rewards){rewards.replaceChildren();for(const item of SEASON_REWARDS){
+  const card=document.createElement('div');card.className='seasonReward';
+  const head=document.createElement('b');head.textContent='RANK '+item.level;
+  const desc=document.createElement('small');desc.textContent=item.title+' · '+item.desc;
+  const button=document.createElement('button'),claimed=(save.seasonClaims||[]).includes(item.key);
+  button.textContent=claimed?'CLAIMED':level>=item.level?'CLAIM REWARD':'LOCKED';
+  button.disabled=claimed||level<item.level;button.onclick=()=>claimSeasonReward(item.key);
+  card.append(head,desc,button);rewards.appendChild(card);
+ }}
+ const prestige=document.getElementById('prestigeBtn'),note=document.getElementById('prestigeNote');
+ if(prestige)prestige.hidden=level<55;
+ if(note)note.textContent=level>=55?'Prestige resets rank but keeps credits and unlocks.':'Reach Rank 55 to unlock Prestige. Current Rank '+level+'/55.';
+}
+function renderLoadoutsPlus(){
+ if(!Array.isArray(save.classes))save.classes=[save.gun||0,save.gun||0,save.gun||0];
+ save.classes=Array.from({length:3},(_,i)=>Number.isInteger(save.classes[i])&&GUNS[save.classes[i]]?save.classes[i]:0);
+ if(!Number.isInteger(save.activeClass)||save.activeClass<0||save.activeClass>2)save.activeClass=0;
+ if(!Array.isArray(save.own))save.own=['gun0','melee0','skin0'];
+ const slots=document.getElementById('classSlots');if(!slots)return;slots.replaceChildren();
+ const names=Array.isArray(save.classNames)?save.classNames:['RIFLEMAN','BREACHER','OVERWATCH'];
+ for(let i=0;i<3;i++){
+  const b=document.createElement('button');b.className='classSlot'+(save.activeClass===i?' active':'');b.innerHTML='<b></b><small></small>';
+  b.querySelector('b').textContent=names[i]||('CLASS '+(i+1));b.querySelector('small').textContent=GUNS[save.classes[i]].n+(save.activeClass===i?' · ACTIVE':' · SELECT');
+  b.onclick=()=>{save.activeClass=i;save.gun=save.classes[i];renderLoadouts();keep();equip()};slots.appendChild(b);
+ }
+ const name=document.getElementById('className'),weapon=document.getElementById('classWeapon');if(!name||!weapon)return;
+ name.value=names[save.activeClass]||('CLASS '+(save.activeClass+1));weapon.replaceChildren();
+ GUNS.forEach((g,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=g.n+' — '+g.info+(save.own.includes('gun'+i)?'':' · LOCKED');o.disabled=!save.own.includes('gun'+i);weapon.appendChild(o)});
+ weapon.value=String(save.classes[save.activeClass]);
+ const b=activeBuild();
+ for(const [k,opts] of Object.entries(BUILD_OPTIONS.attachments))renderBuildSelect('attachmentGrid','Attachment: '+k,opts,b.attachments[k],v=>saveBuildChoice('attachments',k,v));
+ for(let i=0;i<3;i++){
+  renderBuildSelect('perkGrid','Perk slot '+(i+1),BUILD_OPTIONS.perks,b.perks[i],v=>saveBuildChoice('perks',i,v));
+  renderBuildSelect('streakGrid','Streak slot '+(i+1),BUILD_OPTIONS.streaks,b.streaks[i],v=>saveBuildChoice('streaks',i,v));
+ }
+ const p=buildGun(GUNS[save.classes[save.activeClass]],b),stats=document.getElementById('weaponStats');
+ if(stats)stats.textContent='LIVE BUILD: '+p.n+' · '+p.mag+'-round magazine · '+p.res+' reserve · '+Math.round(p.dmg)+' damage · '+p.fov+'° aim FOV.';
+}
+function saveClassPlus(){
+ const i=save.activeClass,w=document.getElementById('classWeapon'),name=document.getElementById('className'),n=Number(w.value);
+ if(!save.own.includes('gun'+n)){document.getElementById('loadoutStatus').textContent='Unlock that weapon in the Armory first.';return}
+ save.classes[i]=n;save.gun=n;if(!Array.isArray(save.classNames))save.classNames=['RIFLEMAN','BREACHER','OVERWATCH'];
+ save.classNames[i]=String(name.value||('CLASS '+(i+1))).trim().slice(0,18).toUpperCase();
+ document.getElementById('loadoutStatus').textContent='Weapon, attachments, perks and streaks saved for this class.';
+ renderLoadouts();keep();equip();
+}
+renderOperations=renderOperationsPlus;renderLoadouts=renderLoadoutsPlus;
+document.getElementById('saveClass').onclick=saveClassPlus;
+document.getElementById('prestigeBtn').onclick=()=>{if(currentLevel()<55)return;save.prestige=(save.prestige||0)+1;save.xp=0;keep();renderOperations();document.getElementById('seasonStatus').textContent='Prestige '+save.prestige+' unlocked. Your saved unlocks and classes were kept.'};
+renderOperations();renderLoadouts();
+
 requestAnimationFrame(tick);
 })();
 </script></body></html>
