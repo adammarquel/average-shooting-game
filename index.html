@@ -1050,7 +1050,7 @@ const BUILD_OPTIONS={
   magazine:[{id:'standard',name:'Standard Magazine',desc:'Default'},{id:'extended',name:'Extended Magazine',desc:'More rounds'},{id:'fast',name:'Fast Magazine',desc:'Faster reload'}]
  },
  perks:[{id:'quickhands',name:'Quick Hands',desc:'Faster reload'},{id:'scavenger',name:'Scavenger',desc:'Ammo on eliminations'},{id:'lightweight',name:'Lightweight',desc:'Faster movement'},{id:'blastpad',name:'Blast Padding',desc:'Less explosive damage'},{id:'medic',name:'Field Medic',desc:'Faster regeneration'},{id:'steadyaim',name:'Steady Aim',desc:'Lower spread and recoil'}],
- streaks:[{id:'uav',name:'UAV Sweep',desc:'3 kills: radar reveal'},{id:'airstrike',name:'Precision Strike',desc:'5 kills: press F'},{id:'armor',name:'Juggernaut',desc:'7 kills: bonus health'},{id:'resupply',name:'Resupply Crate',desc:'Ammo and grenade refill'}]
+ streaks:[{id:'uav',name:'UAV Sweep',desc:'Reveal enemy positions on radar'},{id:'airstrike',name:'Precision Strike',desc:'Call in an airstrike with F'},{id:'armor',name:'Juggernaut',desc:'Temporary bonus health'},{id:'resupply',name:'Resupply Crate',desc:'Ammo and grenade refill'}]
 };
 const SEASON_REWARDS=[
  {key:'r2',level:2,title:'Field Credits',desc:'500 Armory credits',kind:'credits'},
@@ -1144,7 +1144,7 @@ function renderLoadoutsPlus(){
  for(const [k,opts] of Object.entries(BUILD_OPTIONS.attachments))renderBuildSelect('attachmentGrid','Attachment: '+k,opts,b.attachments[k],v=>saveBuildChoice('attachments',k,v));
  for(let i=0;i<3;i++){
   renderBuildSelect('perkGrid','Perk slot '+(i+1),BUILD_OPTIONS.perks,b.perks[i],v=>saveBuildChoice('perks',i,v));
-  renderBuildSelect('streakGrid','Streak slot '+(i+1),BUILD_OPTIONS.streaks,b.streaks[i],v=>saveBuildChoice('streaks',i,v));
+  renderBuildSelect('streakGrid',['3-KILL SCORESTREAK','5-KILL SCORESTREAK','7-KILL SCORESTREAK'][i],BUILD_OPTIONS.streaks,b.streaks[i],v=>saveBuildChoice('streaks',i,v));
  }
  const p=buildGun(GUNS[save.classes[save.activeClass]],b),stats=document.getElementById('weaponStats');
  if(stats)stats.textContent='LIVE BUILD: '+p.n+' · '+p.mag+'-round magazine · '+p.res+' reserve · '+Math.round(p.dmg)+' damage · '+p.fov+'° aim FOV.';
