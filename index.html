@@ -100,6 +100,67 @@ td,th{padding:3px 14px;text-align:left}
 #mouseLockHelp h2{margin:0 0 10px;color:#ffb13d;font:26px 'Black Ops One',Impact,sans-serif}
 #mouseLockHelp p{line-height:1.5;color:#d8e0e5}
 #mouseLockHelp button{max-width:none;background:#ffb13d;color:#111;border:0;padding:12px 18px;font-weight:bold}
+
+/* OPERATIONS HQ — visual-only interface layer. Existing game/auth handlers remain untouched. */
+:root{--amber:#e9a63b;--cod-bg:#080d12;--cod-panel:#111a22;--cod-line:#ffffff24;--cod-muted:#aab5bd}
+html,body{background:#070b10}
+#menu{isolation:isolate;gap:14px;padding:18px clamp(18px,4vw,64px) 22px;background:
+ radial-gradient(ellipse at 83% 24%,#b27b3430 0,transparent 34%),
+ linear-gradient(105deg,#070b10f8 0%,#0a1118ed 48%,#0a1118b8 100%),
+ repeating-linear-gradient(135deg,#ffffff04 0 1px,transparent 1px 9px)}
+#menu:before{content:"";position:fixed;z-index:-1;inset:0 0 0 48%;pointer-events:none;opacity:.28;background:
+ linear-gradient(115deg,transparent 0 28%,#d7e1e70b 28.2% 28.5%,transparent 28.7%),
+ radial-gradient(ellipse at 72% 58%,#7d8d9620,transparent 46%)}
+#menu header{position:relative;display:flex;align-items:center;gap:clamp(8px,1.6vw,22px);padding:7px 0 14px;border-bottom:1px solid #e9a63b55}
+#menu header h1{font-size:clamp(25px,3.4vw,43px);white-space:nowrap;letter-spacing:.015em;text-shadow:0 3px 22px #e9a63b30}
+#menu header button{font-size:clamp(15px,1.5vw,21px);padding:10px 12px;color:#c3cbd0;border-bottom:3px solid transparent;white-space:nowrap}
+#menu header button.sel,#menu header button:hover{color:#f5b64e;border-color:#f5b64e;background:linear-gradient(180deg,#f5b64e18,transparent)}
+#net{display:flex;align-items:center;gap:9px;width:fit-content;padding:8px 12px;background:#101a22;border:1px solid #ffffff1c;border-left:3px solid #70c58a;color:#d5e0e5;font:12px Arial,sans-serif;letter-spacing:.1em}
+#net:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#70d895;box-shadow:0 0 10px #70d895}
+#seasonNote{position:relative;isolation:isolate;overflow:hidden;max-width:1050px;min-height:112px;display:flex;flex-direction:column;justify-content:center;padding:18px 24px;border:1px solid #ffffff24;border-left:4px solid #e9a63b;background:linear-gradient(100deg,#202a31f2 0%,#111a22e8 58%,#111a22a8 100%);box-shadow:0 14px 40px #0007}
+#seasonNote:after{content:"FIELD OPERATIONS";position:absolute;z-index:-1;right:18px;bottom:-12px;font:clamp(30px,6vw,72px) 'Black Ops One',Impact,sans-serif;color:#ffffff09;letter-spacing:.04em;white-space:nowrap}
+#seasonNote strong{font:clamp(18px,2vw,26px) 'Black Ops One',Impact,sans-serif;color:#f3b54f;letter-spacing:.07em}
+#seasonNote small{max-width:620px;margin-top:8px;font:14px/1.5 Arial,sans-serif;color:#c2cdd3}
+#menu section.show{width:min(100%,920px);max-width:920px;box-sizing:border-box;padding:20px;background:linear-gradient(145deg,#17222beF,#0d141beF);border:1px solid #ffffff25;border-top:3px solid #e9a63b;box-shadow:0 18px 48px #0008}
+#menu section h2{font-size:clamp(19px,2vw,25px);letter-spacing:.07em}
+#menu section[data-tab=play] label{font:13px Arial,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:#aebbc3}
+#menu section[data-tab=play] label input,#menu section[data-tab=play] label select{min-width:150px;flex:1}
+#menu .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#menu .tiles button{position:relative;min-height:112px;padding:17px 18px 14px;text-align:left;font:clamp(21px,2vw,29px) 'Black Ops One',Impact,sans-serif;letter-spacing:.035em;background:linear-gradient(120deg,#283640,#121b22 76%);border:1px solid #ffffff25;border-left:4px solid #e9a63b;transition:transform .15s,border-color .15s,background .15s;clip-path:none}
+#menu .tiles button:after{content:"↗";position:absolute;right:14px;top:10px;color:#e9a63b;font:18px Arial,sans-serif;opacity:.8}
+#menu .tiles button:hover:enabled{transform:translateY(-2px);background:linear-gradient(120deg,#654a27,#1b252c);border-color:#e9a63b;color:#fff}
+#menu .tiles button small{font:12px/1.45 Arial,sans-serif;color:#aebbc3;letter-spacing:.02em}
+#menu button.go,#deploy{background:linear-gradient(100deg,#f1b34d,#c9832e);color:#101419;border:0;box-shadow:0 5px 18px #e9a63b22}
+#players{font:13px Arial,sans-serif;color:#d0d9de}
+#squad{gap:8px;margin-top:auto;padding-top:12px}
+#squad div{min-height:70px;background:#0d151c;border:1px solid #ffffff20;border-top:3px solid #5c6870}
+#squad div.in{border-top-color:#e9a63b;background:linear-gradient(145deg,#49351d,#111920)}
+#menu input:focus,#menu select:focus,#menu button:focus-visible{outline:2px solid #f0b34d;outline-offset:2px}
+#menu section[data-tab=soldier] .characterCard,#menu section[data-tab=armory] #shop button{background:linear-gradient(145deg,#25323b,#10171d);border-color:#596873}
+#menu section[data-tab=soldier] .characterCard.equipped,#menu section[data-tab=armory] #shop button.on{border-color:#e9a63b;box-shadow:0 0 0 1px #e9a63b66}
+#menu section[data-tab=friends] #flist .f{background:#0d151c;border:1px solid #ffffff1c;border-left:3px solid #64727c}
+#menu section[data-tab=settings] h2,#menu section[data-tab=settings] h3{color:#e9ad4b;font-family:'Black Ops One',Impact,sans-serif;letter-spacing:.05em}
+#deploy{max-width:920px;padding:14px 18px;text-align:center;font:23px 'Black Ops One',Impact,sans-serif}
+#resume{max-width:920px;padding:12px 16px}
+@media(max-width:800px){
+ #menu{padding:10px 12px 16px;gap:10px}
+ #menu header{gap:4px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:8px}
+ #menu header h1{font-size:22px;white-space:normal;min-width:125px}
+ #menu header button{font-size:15px;padding:8px 7px}
+ #seasonNote{min-height:95px;padding:13px 15px}
+ #menu section.show{padding:13px}
+ #menu .tiles{grid-template-columns:1fr 1fr}
+ #menu .tiles button{min-height:92px;padding:12px;font-size:19px}
+ #squad{margin-top:10px}
+}
+@media(max-width:430px){
+ #menu header h1{font-size:18px;min-width:105px}
+ #menu header button{font-size:13px}
+ #menu .tiles{grid-template-columns:1fr}
+ #menu .tiles button{min-height:76px}
+ #menu section[data-tab=play] label{align-items:stretch}
+}
+
 </style></head><body><div id="mouseLockHelp" role="dialog" aria-live="polite"><div class="panel"><h2>Mouse lock is blocked here</h2><p>Google Sites may block pointer lock inside an embedded game. Open AVERAGE SHOOTING GAME in its own tab, then click the game and shoot to lock your mouse.</p><button id="openStandaloneGame" type="button">Open game in a new tab</button><p style="font-size:12px;color:#9eabb4">Your game account and progress will still work on the same game site.</p></div></div>
 
 <div id="hud">
